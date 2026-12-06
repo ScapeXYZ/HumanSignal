@@ -1,0 +1,14 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "HumanSignal",
+  "description": "Self-verified research campaigns with human uniqueness, traceable results and x402 report purchases.",
+  "image": "https://raw.githubusercontent.com/ScapeXYZ/HumanSignal./main/agent-icon.svg",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://github.com/ScapeXYZ/HumanSignal."
+    }
+  ],
+  "x402Support": true,
+  "active": true
+}
