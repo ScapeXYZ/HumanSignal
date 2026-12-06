@@ -12,6 +12,9 @@ const assets = new Map([
 ])
 const cookieName = "humansignal_operator"
 const sessionSeconds = 8 * 60 * 60
+const loginAttemptsPerMinute = 5
+const loginWindowMs = 60_000
+export const WEB_CONTROL_BODY_BYTES = 1024
 const operatorRoute = /^\/ui\/operator(\/campaigns(?:\/([^/]+)(?:\/(state))?)?)$/
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
@@ -43,6 +46,7 @@ export function createWebHandler(options: WebOptions) {
   const passwordDigest = workspaceEnabled ? digest(password!) : undefined
   const cookieFlags = `Path=/; HttpOnly; SameSite=Strict${origin.startsWith("https:") ? "; Secure" : ""}`
   let session: { token: string; expires: number } | undefined
+  const loginAttempts: number[] = []
 
   return async function handleWeb(request: Request) {
     const url = new URL(request.url)
@@ -73,6 +77,12 @@ export function createWebHandler(options: WebOptions) {
       }
       if (request.method !== "POST") return json(405, { error: "method_not_allowed" })
       if (!passwordDigest) return json(503, { error: "workspace_unconfigured" })
+      // One shared bounded budget. Reserve before awaiting the body so concurrent
+      // attempts cannot pass the check together. Client-supplied IPs are irrelevant.
+      const now = performance.now()
+      while (loginAttempts.length && now - loginAttempts[0] >= loginWindowMs) loginAttempts.shift()
+      if (loginAttempts.length >= loginAttemptsPerMinute) return json(401, { error: "invalid_workspace_password" })
+      loginAttempts.push(now)
       const body = await request.json().catch(() => null) as { password?: unknown } | null
       if (typeof body?.password !== "string" || body.password.length !== 64 ||
           !timingSafeEqual(passwordDigest, digest(body.password))) return json(401, { error: "invalid_workspace_password" })

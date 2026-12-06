@@ -13,7 +13,7 @@ import { openCampaigns } from "./campaign.js"
 import { CAMPAIGN_BODY_BYTES, createCampaignHandler } from "./campaign-http.js"
 import { createRewardChain } from "./reward-chain.js"
 import { openRewards } from "./rewards.js"
-import { createWebHandler, createWebReceiptVerifier, isWebPath } from "./web.js"
+import { createWebHandler, createWebReceiptVerifier, isWebPath, WEB_CONTROL_BODY_BYTES } from "./web.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -98,8 +98,10 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   }
   const chunks: Buffer[] = []
   let length = 0
-  const maxBytes = isProbe ? MAX_BODY_BYTES : CAMPAIGN_BODY_BYTES
   try {
+    const url = new URL(rawUrl, resourceUrl)
+    const webControl = isWeb && (url.pathname === "/ui/session" || url.pathname === "/ui/receipt")
+    const maxBytes = isProbe ? MAX_BODY_BYTES : webControl ? WEB_CONTROL_BODY_BYTES : CAMPAIGN_BODY_BYTES
     for await (const chunk of input.iterator({ destroyOnReturn: false })) {
       length += chunk.length
       if (length > maxBytes) {
@@ -114,7 +116,6 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value)
     }
     const method = input.method ?? "GET"
-    const url = new URL(rawUrl, resourceUrl)
     const body = method === "GET" || method === "HEAD" ? undefined : new Uint8Array(Buffer.concat(chunks, length))
     const request = new Request(url, { method, headers, body })
     const response = url.origin !== resourceUrl.origin ? json(404, { error: "not_found" }) :

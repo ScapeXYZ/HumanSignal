@@ -41,11 +41,61 @@ test("browser operator credentials authorize only the existing campaign routes a
   assert.equal(forwarded[0].url, origin + "/campaigns")
   assert.equal(forwarded[0].headers.get("authorization"), `Bearer ${operatorToken}`)
   assert.equal(forwarded[0].headers.get("cookie"), null)
+  const crossOriginClose = await send("/ui/operator/campaigns/11111111-1111-4111-8111-111111111111/state", {
+    method: "POST", headers: { cookie, origin: "https://other.example" }, body: '{"state":"closed"}',
+  })
+  assert.equal(crossOriginClose.status, 403)
+  assert.equal(forwarded.length, 1)
   assert.equal((await send("/ui/operator/campaigns/11111111-1111-4111-8111-111111111111/report", {
     method: "POST", headers: { cookie, origin },
   })).status, 404)
   await send("/ui/session", { method: "DELETE", headers: { origin, cookie } })
   assert.equal((await create(cookie)).status, 401)
+})
+
+test("operator sign-in fails closed after a bounded shared window without disclosing the limit", async (t) => {
+  let clock = 1_000
+  t.mock.method(performance, "now", () => clock)
+  const web = createWebHandler({
+    origin, operatorToken, password, async campaign() { assert.fail() }, async verifyReceipt() { assert.fail() },
+  })
+  const login = (value: string, source: string) => web(new Request(origin + "/ui/session", {
+    method: "POST", headers: { origin, "x-forwarded-for": source, "content-type": "application/json" },
+    body: JSON.stringify({ password: value }),
+  }))
+  const bad = randomBytes(32).toString("hex")
+  const attempts = await Promise.all(Array.from({ length: 5 }, (_, i) => login(bad, `192.0.2.${i + 1}`)))
+  const baseline = await attempts[0].text()
+  assert.ok(attempts.every((response) => response.status === 401))
+  const limited = await login(password, "192.0.2.200")
+  assert.equal(limited.status, 401)
+  assert.equal(await limited.text(), baseline)
+  assert.equal(limited.headers.get("set-cookie"), null)
+  assert.equal(limited.headers.get("retry-after"), null)
+  clock += 59_999
+  assert.equal((await login(password, "192.0.2.201")).status, 401)
+  clock++
+  assert.equal((await login(password, "192.0.2.202")).status, 200)
+})
+
+test("operator sessions belong to one process and logout does not accept a foreign origin", async () => {
+  const options = { origin, operatorToken, password,
+    async campaign(): Promise<Response> { assert.fail() },
+    async verifyReceipt(): Promise<boolean> { assert.fail() },
+  }
+  const first = createWebHandler(options)
+  const auth = await first(new Request(origin + "/ui/session", {
+    method: "POST", headers: { origin }, body: JSON.stringify({ password }),
+  }))
+  const cookie = auth.headers.get("set-cookie")!.split(";")[0]
+  const status = () => new Request(origin + "/ui/session", { headers: { cookie } })
+  assert.equal(auth.headers.get("cache-control"), "private, no-store")
+  assert.deepEqual(await (await first(status())).json(), { enabled: true, signedIn: true })
+  assert.equal((await first(new Request(origin + "/ui/session", {
+    method: "DELETE", headers: { cookie, origin: "https://other.example" },
+  }))).status, 403)
+  assert.deepEqual(await (await first(status())).json(), { enabled: true, signedIn: true })
+  assert.deepEqual(await (await createWebHandler(options)(status())).json(), { enabled: true, signedIn: false })
 })
 
 test("web receipt checks bind a saved campaign purchase and return only a verification flag", async () => {
@@ -91,7 +141,16 @@ test("browser pages serve restrictive policies and require configured operator s
   const page = await web(new Request(origin + "/participate?campaign=" + randomUUID()))
   assert.equal(page.status, 200)
   assert.match(page.headers.get("content-security-policy")!, /connect-src 'self'/)
+  assert.match(page.headers.get("content-security-policy")!, /frame-ancestors 'none'/)
+  assert.equal(page.headers.get("referrer-policy"), "no-referrer")
+  assert.equal(page.headers.get("x-content-type-options"), "nosniff")
   assert.match(await page.text(), /HumanSignal/)
+  const script = await web(new Request(origin + "/assets/app.js"))
+  assert.match(script.headers.get("content-type")!, /text\/javascript/)
+  for (const path of ["/assets/.env", "/assets/../.env", "/assets/data/humansignal.sqlite",
+    "/REPORT_INTEGRITY.md", "/ui/operator/campaigns/11111111-1111-4111-8111-111111111111/rewards"]) {
+    assert.equal((await web(new Request(origin + path))).status, 404)
+  }
   const session = await web(new Request(origin + "/ui/session"))
   assert.deepEqual(await session.json(), { enabled: false, signedIn: false })
 })
