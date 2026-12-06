@@ -78,7 +78,7 @@ The command checks the exact tagged transfer and fee ceiling before signing. It 
 
 ## Roadmap
 
-**H4.2 pending review.** Define deterministic report serialization and a privacy-preserving cryptographic commitment. Anchor the commitment in a tagged Celo mainnet transaction and provide independent report integrity verification.
+**H4.2 source review.** Versioned canonical report serialization, a salted Keccak-256 commitment in tagged Celo calldata, durable intent and receipt reconciliation, and independent verification are implemented. Live anchoring requires separate approval. [Protocol and operator procedure](REPORT_INTEGRITY.md)
 
 ## Mainnet preparation
 
