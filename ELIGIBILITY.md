@@ -1,8 +1,21 @@
 # HumanSignal E1 eligibility
 
-**Current status: NO-GO for a mainnet submission claim.** The tagged ERC-8004 registration, confirmed Loops PayTo and live paid report evidence are pending. Self Agent ID 280 was independently checked on the Celo Self registry. The event requires Celo mainnet and a public repo. Its Verified Agent Payments track requires Self Agent ID and x402. Loops requires canonical ERC-8004 registration from the enrolled agent wallet, the issued ERC-8021 code on eligible app-sent transactions and the exact enrolled PayTo for x402 attribution. The published deadline is December 7 at 09:00 GMT (10:00 WAT). [Loops rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://docs.celo.org/build/agents/attribution-tags) · [Celo x402](https://docs.celo.org/build/agents/x402)
+**Current status: NO-GO for a mainnet submission claim.** The tagged ERC-8004 registration is verified. Loops PayTo confirmation and live paid report evidence are pending. Self Agent ID 280 was independently checked on the Celo Self registry. The event requires Celo mainnet and a public repo. Its Verified Agent Payments track requires Self Agent ID and x402. Loops requires canonical ERC-8004 registration from the enrolled agent wallet, the issued ERC-8021 code on eligible app-sent transactions and the exact enrolled PayTo for x402 attribution. The published deadline is December 7 at 09:00 GMT (10:00 WAT). [Loops rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://docs.celo.org/build/agents/attribution-tags) · [Celo x402](https://docs.celo.org/build/agents/x402)
 
-## 1. Prepare and verify the ERC-8004 registration
+## 1. Verified ERC-8004 registration
+
+| Field | Verified result |
+|---|---|
+| Canonical agent ID | `10301` |
+| Agent registry | `eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
+| Registered owner | `0x6F028ad68C888845B06f70033d7797a186811F77` |
+| Transaction | [`0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff`](https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff) |
+| Block | `84677845` |
+| Actual network fee | `0.040756365 CELO` |
+| Decoded ERC-8021 tag | `celo_7a91fd2c3632` |
+| Metadata URI | [agent.json](https://raw.githubusercontent.com/ScapeXYZ/HumanSignal./main/agent.json) |
+
+### Registration procedure used
 
 From the HumanSignal Loops entry, copy the enrolled agent wallet and the exact issued attribution code. Confirm control of the intended owner in its wallet. Enter the public HumanSignal service and image URLs. Publish the emitted JSON at a stable public HTTPS URL.
 
