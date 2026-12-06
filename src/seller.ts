@@ -11,6 +11,8 @@ import { createResearchHandler, json, MAX_BODY_BYTES, NETWORK } from "./service.
 import { openStore } from "./store.js"
 import { openCampaigns } from "./campaign.js"
 import { CAMPAIGN_BODY_BYTES, createCampaignHandler } from "./campaign-http.js"
+import { createRewardChain } from "./reward-chain.js"
+import { openRewards } from "./rewards.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -46,6 +48,11 @@ const campaignVerifier = SelfAgentVerifier.create().network("mainnet").rpc(rpc).
   .cacheTtl(0).requireSelfProvider(true).replayProtection(true).sybilLimit(0).build()
 const adminToken = process.env.CAMPAIGN_ADMIN_TOKEN
 if (adminToken && !/^[0-9a-f]{64}$/i.test(adminToken)) throw new Error("CAMPAIGN_ADMIN_TOKEN must be 32 random bytes in hex")
+const rewardWallet = process.env.REWARD_WALLET_ADDRESS
+if (rewardWallet && (!isAddress(rewardWallet) || rewardWallet === zeroAddress)) {
+  throw new Error("Set a valid nonzero REWARD_WALLET_ADDRESS")
+}
+const rewardChain = createRewardChain(rpc)
 const filename = process.env.DATABASE_PATH ?? "data/humansignal.sqlite"
 mkdirSync(dirname(filename), { recursive: true })
 const database = new DatabaseSync(filename)
@@ -61,7 +68,8 @@ const handleProbe = createResearchHandler({
 const handleCampaign = createCampaignHandler({
   ...shared,
   verifySelf: (input) => campaignVerifier.verify(input),
-  resolveNullifier: evidence.resolveNullifier, campaigns: openCampaigns(database), adminToken,
+  resolveNullifier: evidence.resolveNullifier, campaigns: openCampaigns(database), rewards: openRewards(database), adminToken,
+  rewardFunding: rewardWallet ? () => rewardChain.funding(rewardWallet as `0x${string}`) : undefined,
   // The resource server retries pending settlement and can discard the first known hash.
   settle: (payload, requirements) => facilitator.settle(payload, requirements),
 })

@@ -22,6 +22,9 @@ import { createCeloEvidence } from "../src/celo.js"
 import { createSignedFetch } from "../src/signed-fetch.js"
 import { createResearchHandler, NETWORK, PRICE, TOPIC } from "../src/service.js"
 import { openStore } from "../src/store.js"
+import { openRewards } from "../src/rewards.js"
+
+const rewardFunding = { wallet: "0x1111111111111111111111111111111111111111", block: 10n, balance: 1_000_000n } as const
 
 test("campaign validates and reserves budget for every target participant", () => {
   assert.equal(parseCampaign({ objective: "Test", questions: ["Why?"], target: 2, reward: 50, budget: 99 }), undefined)
@@ -32,12 +35,13 @@ test("campaign validates and reserves budget for every target participant", () =
 test("campaign atomically distinguishes humans, isolates campaigns and freezes report evidence", () => {
   const db = new DatabaseSync(":memory:")
   const store = openCampaigns(db)
+  const rewards = openRewards(db)
   const input = { objective: "Test", questions: ["Why?"], target: 2, reward: 50, budget: 100 }
   const first = store.create(input)
   const second = store.create(input)
   assert.equal(store.submit(first, "111", "0xa", randomUUID(), ["before open"]).status, "not_open")
-  assert.equal(store.transition(first, "open"), true)
-  assert.equal(store.transition(second, "open"), true)
+  assert.equal(rewards.openCampaign(first, rewardFunding), "opened")
+  assert.equal(rewards.openCampaign(second, rewardFunding), "opened")
   const id = randomUUID()
   assert.equal(store.submit(first, "111", "0xa", id, ["Yes"]).status, "accepted")
   assert.equal(store.submit(first, "111", "0xb", randomUUID(), ["No"]).status, "duplicate_human")
@@ -45,14 +49,14 @@ test("campaign atomically distinguishes humans, isolates campaigns and freezes r
   assert.equal(store.submit(first, "222", "0xc", randomUUID(), ["Yes"]).status, "accepted")
   assert.equal(store.submit(first, "333", "0xd", randomUUID(), ["No"]).status, "full")
   assert.equal(store.transition(first, "closed"), true)
-  assert.equal(store.transition(first, "open"), false)
+  assert.equal(rewards.openCampaign(first, rewardFunding), "invalid_campaign_transition")
   const report = store.report(first)!
   assert.equal(report.responseCount, 2)
   assert.equal(report.questions[0].answers[0].count, 2)
   assert.ok(report.questions[0].answers[0].responseIds.includes(id))
   assert.deepEqual(store.report(first), report)
-  assert.equal(store.ledger(first).length, 2)
-  assert.ok(store.ledger(first).every((reward) => reward.status === "eligible"))
+  assert.equal(rewards.ledger(first).length, 2)
+  assert.ok(rewards.ledger(first).every((reward) => reward.status === "eligible"))
   db.close()
 })
 
@@ -69,6 +73,8 @@ async function fixture(t: TestContext, file = ":memory:") {
   t.after(() => db.close())
   const store = openStore(db)
   const campaigns = openCampaigns(db)
+  const rewards = openRewards(db)
+  let rewardBalance = rewardFunding.balance as bigint
   const calls = { verify: 0, settle: 0, confirm: 0, nullifier: 0 }
   let settlement: "ok" | "unknown" | "pending" = "ok"
   let confirmations = true
@@ -154,7 +160,8 @@ async function fixture(t: TestContext, file = ":memory:") {
     },
   }
   const app = createCampaignHandler({
-    ...common, campaigns, adminToken: token, resolveNullifier: createCeloEvidence(rpcUrl).resolveNullifier,
+    ...common, campaigns, rewards, adminToken: token, resolveNullifier: createCeloEvidence(rpcUrl).resolveNullifier,
+    async rewardFunding() { return { ...rewardFunding, balance: rewardBalance } },
     settle: facilitator.settle,
   })
   const probe = createResearchHandler({ ...common, async research() { return { probe: true } } })
@@ -198,7 +205,8 @@ async function fixture(t: TestContext, file = ":memory:") {
       buy: () => wrapFetchWithPayment(sign[0], client)(url, { method: "POST", body }),
     }
   }
-  return { admin, send, sign, create, submit, report, calls, campaigns,
+  return { admin, send, sign, create, submit, report, calls, campaigns, rewards,
+    rewardBalance(value: bigint) { rewardBalance = value },
     settlement(value: typeof settlement) { settlement = value },
     confirmations(value: boolean) { confirmations = value },
     registryAvailable(value: boolean) { registryAvailable = value },
@@ -212,6 +220,11 @@ test("campaign lifecycle and ledger require operator authorization", async (t) =
   const path = `/campaigns/${id}`
   assert.equal((await f.send(`${base}${path}`)).status, 404)
   assert.equal((await f.admin(`${path}/state`, { state: "closed" })).status, 409)
+  f.rewardBalance(0n)
+  const unfunded = await f.admin(`${path}/state`, { state: "open" })
+  assert.equal(unfunded.status, 409)
+  assert.equal((await unfunded.json()).error, "insufficient_reward_funds")
+  f.rewardBalance(rewardFunding.balance)
   assert.equal((await f.admin(`${path}/state`, { state: "open" })).status, 200)
   assert.equal((await f.send(`${base}${path}`)).status, 200)
   assert.equal((await f.submit(id, 0, ["one answer"])).status, 400)
@@ -235,7 +248,7 @@ test("Self SDK denies unsigned, wrong-provider and expired identities; trusted r
   assert.equal((await f.submit(id, 2)).status, 401)
   f.registryAvailable(false)
   assert.equal((await f.submit(id, 0)).status, 503)
-  assert.deepEqual(f.campaigns.ledger(id), [])
+  assert.deepEqual(f.rewards.ledger(id), [])
 })
 
 test("concurrent SDK-verified identities with the same nullifier can earn only one reward per campaign", async (t) => {
@@ -249,8 +262,8 @@ test("concurrent SDK-verified identities with the same nullifier can earn only o
   const rejected = responses.find((response) => response.status === 409)!
   assert.equal((await rejected.json()).error, "duplicate_human")
   assert.equal((await f.submit(b, 1)).status, 200)
-  assert.equal(f.campaigns.ledger(a).length, 1)
-  assert.equal(f.campaigns.ledger(b).length, 1)
+  assert.equal(f.rewards.ledger(a).length, 1)
+  assert.equal(f.rewards.ledger(b).length, 1)
 })
 
 test("durable response replay returns its original reference and cannot create another ledger row", () => {
@@ -261,7 +274,7 @@ test("durable response replay returns its original reference and cannot create a
     const campaigns = openCampaigns(db)
     const id = campaigns.create(input)
     const responseId = randomUUID()
-    campaigns.transition(id, "open")
+    openRewards(db).openCampaign(id, rewardFunding)
     campaigns.submit(id, "1", "0xa", responseId, ["Yes", "Why"])
     campaigns.transition(id, "closed")
     db.close()
@@ -270,7 +283,7 @@ test("durable response replay returns its original reference and cannot create a
       const persisted = openCampaigns(reopened)
       assert.deepEqual(persisted.submit(id, "1", "0xa", responseId, ["Yes", "Why"]), { status: "accepted", responseId })
       assert.equal(persisted.submit(id, "1", "0xb", randomUUID(), ["Yes", "Why"]).status, "duplicate_human")
-      assert.equal(persisted.ledger(id).length, 1)
+      assert.equal(openRewards(reopened).ledger(id).length, 1)
       assert.equal(persisted.report(id)?.responseCount, 1)
     } finally {
       reopened.close()

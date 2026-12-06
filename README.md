@@ -16,7 +16,7 @@ Tests label their simulated registry, facilitator, research and settlement evide
 
 ## H2 campaign workflow
 
-Use the seller's existing `X402_API_KEY`, `SELLER_PAY_TO`, `RESEARCH_URL` and durable `DATABASE_PATH` settings. Generate an operator token in the seller terminal and keep it in the seller secret store for subsequent runs. Without this token, the operator endpoints are disabled.
+Use the seller's existing `X402_API_KEY`, `SELLER_PAY_TO`, `RESEARCH_URL` and durable `DATABASE_PATH` settings. Set `REWARD_WALLET_ADDRESS` to the public Celo address dedicated to rewards. Generate an operator token in the seller terminal and keep it in the seller secret store for subsequent runs. Without this token, the operator endpoints are disabled.
 
 ```powershell
 $env:CAMPAIGN_ADMIN_TOKEN = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
@@ -34,7 +34,7 @@ $campaignId = $campaign.id
 Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"open"}'
 ```
 
-The campaign JSON uses `objective`, `questions` (an array of strings), `target`, `reward`, and `budget`. For example, for 10 participants at 0.05 USDC each, set `target` to `10`, `reward` to `50000` and `budget` to `500000`. Set the objective and questions for your actual research. Use loopback locally and HTTPS for remote operator and participant traffic.
+The campaign JSON uses `objective`, `questions` (an array of strings), `target`, `reward`, and `budget`. For Temi Van's rice quality pilot, use `target` 3, `reward` 100000 and `budget` 300000. Opening checks finalized Celo USDC funding and reserves that budget against the configured wallet in SQLite. Use loopback locally and HTTPS for remote operator and participant traffic.
 
 Share `GET /campaigns/{campaignId}` with participants so they can read the questions. Each participant sets `RESEARCH_URL` to the seller's probe URL and `BUYER_KEY_FILE` to their own protected Self key file. They save their answers as a JSON array of strings in question order, then submit with the command below. Use the same response UUID and answers if the first request needs a retry. Tell participants that reports include verbatim answer text with response references, and ask them to omit identifying information from answers.
 
@@ -44,7 +44,7 @@ $answersFile = Read-Host 'Path to your answers JSON file'
 npm.cmd run participate -- $campaignId $responseId $answersFile
 ```
 
-Once responses are collected, the operator closes the campaign. Closing freezes the response set, makes accrued rewards eligible for later payout, and makes the report available for purchase. The rewards endpoint is operator-only. It exposes response IDs, recipient addresses, amounts and eligibility status. The ledger neither escrows funds nor submits transfers.
+Once responses are collected, the operator closes the campaign. Closing freezes the response set, makes accrued rewards eligible for later payout, and makes the report available for purchase. The operator-only rewards endpoint shows response IDs, recipient addresses, amounts, and payout states. Transfers require a separate operator command and owner approval. Funds remain in the reward wallet until paid.
 
 ```powershell
 Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"closed"}'
@@ -59,6 +59,26 @@ npm.cmd run buyer -- $purchaseId $campaignId
 ```
 
 The response contains a deterministic report and the payment receipt after independent chain confirmation. Use [Architecture](ARCHITECTURE.md) for purchase recovery and campaign limitations.
+
+## H4.1 reward payout review
+
+Use one dedicated reward wallet and the same durable SQLite file for the seller and payout operator. The pilot requires at least **0.30 Celo USDC** in that wallet at a finalized block, plus CELO for transfer fees. Keep all other spending from that wallet out of the pilot. The independent report purchase is a separate **0.01 USDC** x402 payment funded by Temi Van.
+
+Set `REWARD_WALLET_ADDRESS` and `DATABASE_PATH` in the payout operator's environment. Only the operator process needs `REWARD_KEY_FILE`, a path to a restricted, securely provisioned secp256k1 key file outside the repository. Keep the key outside the seller's environment and logs. The payout command verifies that the key derives the campaign's funding wallet. A draft created before H4.1 can use funded opening. Already open or closed legacy campaigns remain readable and can close normally, and require reconciliation outside this payout command because they have no funding reservation.
+
+Use the accepted response ID from the operator ledger and a CELO fee cap. These commands show the sequence. Run the broadcast command only with separate owner approval for that payout.
+
+```powershell
+node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts quote $campaignId $responseId $feeCapCELO
+node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts broadcast-approved $campaignId $responseId $feeCapCELO
+node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts reconcile $campaignId $responseId
+```
+
+The command checks the exact tagged transfer and fee ceiling before signing. It reserves the reward and wallet nonce, records the locally computed hash before the single broadcast, and marks a reward paid only after checking the finalized Celo receipt. On uncertainty, use `reconcile` for the original hash. An unresolved reservation blocks further payouts from that wallet. If the process stopped before broadcast, operator investigation and an approved recovery procedure are required to release it. A finalized revert is recorded as `failed` without rearming that reward. The command has no resend or replacement operation. [Celo USDC configuration](https://docs.celo.org/build/agents/x402#supported-payment-tokens-on-celo) · [ERC-20 transfer](https://eips.ethereum.org/EIPS/eip-20#transfer) · [Celo attribution SDK](https://github.com/celo-org/attribution-tags)
+
+## Roadmap
+
+**H4.2 pending review.** Define deterministic report serialization and a privacy-preserving cryptographic commitment. Anchor the commitment in a tagged Celo mainnet transaction and provide independent report integrity verification.
 
 ## Mainnet preparation
 

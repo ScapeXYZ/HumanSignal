@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
+import { writeTransaction } from "./store.js"
 
 export type CampaignState = "draft" | "open" | "closed"
 export interface CampaignInput {
@@ -68,22 +69,6 @@ export function openCampaigns(db: DatabaseSync) {
   const responses = db.prepare("SELECT id, answers FROM campaign_responses WHERE campaign_id = ? ORDER BY id")
   const record = db.prepare("INSERT INTO campaign_responses VALUES (?,?,?,?,?)")
   const accrue = db.prepare("INSERT INTO campaign_rewards VALUES (?,?,?,?,'accrued')")
-  const rewards = db.prepare(`
-    SELECT response_id AS responseId, recipient, amount, status
-    FROM campaign_rewards WHERE campaign_id = ? ORDER BY response_id
-  `)
-
-  function atomic<T>(work: () => T): T {
-    db.exec("BEGIN IMMEDIATE")
-    try {
-      const result = work()
-      db.exec("COMMIT")
-      return result
-    } catch (error) {
-      db.exec("ROLLBACK")
-      throw error
-    }
-  }
 
   function get(id: string) {
     const row = getRow.get(id) as (Omit<CampaignInput, "questions"> & { id: string; state: CampaignState; questions: string }) | undefined
@@ -97,17 +82,17 @@ export function openCampaigns(db: DatabaseSync) {
       insert.run(id, input.objective, JSON.stringify(input.questions), input.target, input.reward, input.budget)
       return id
     },
-    transition(id: string, to: "open" | "closed") {
-      return atomic(() => {
-        const changed = change.run(to, id, to === "open" ? "draft" : "open").changes === 1
-        if (changed && to === "closed") activateRewards.run(id)
+    transition(id: string, to: "closed") {
+      return writeTransaction(db, () => {
+        const changed = change.run(to, id, "open").changes === 1
+        if (changed) activateRewards.run(id)
         return changed
       })
     },
     submit(campaignId: string, nullifier: string, agent: string, id: string, answers: string[]) {
       const humanKey = createHash("sha256").update(`${campaignId}:${nullifier}`).digest("hex")
       const serialized = JSON.stringify(answers)
-      return atomic(() => {
+      return writeTransaction(db, () => {
         const campaign = get(campaignId)
         if (!campaign) return { status: "missing" } as const
         const previous = byHuman.get(campaignId, humanKey)
@@ -124,9 +109,6 @@ export function openCampaigns(db: DatabaseSync) {
         accrue.run(campaignId, id, agent, campaign.reward)
         return { status: "accepted", responseId: id } as const
       })
-    },
-    ledger(id: string) {
-      return rewards.all(id) as { responseId: string; recipient: string; amount: number; status: "accrued" | "eligible" }[]
     },
     report(id: string) {
       const campaign = get(id)

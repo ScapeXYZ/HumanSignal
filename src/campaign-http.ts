@@ -2,11 +2,14 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import type { FacilitatorClient } from "@x402/core/server"
 import { parseAnswers, parseCampaign, type openCampaigns } from "./campaign.js"
 import { authenticate, createResearchHandler, json, UUID } from "./service.js"
+import type { FundingSnapshot, openRewards } from "./rewards.js"
 
 export const CAMPAIGN_BODY_BYTES = 128 * 1024
 
 interface CampaignOptions extends Omit<Parameters<typeof createResearchHandler>[0], "research" | "campaign"> {
   campaigns: ReturnType<typeof openCampaigns>
+  rewards: ReturnType<typeof openRewards>
+  rewardFunding?: () => Promise<FundingSnapshot>
   adminToken?: string
   resolveNullifier: (verifiedAgentId: bigint) => Promise<bigint>
   settle: FacilitatorClient["settle"]
@@ -52,11 +55,24 @@ export function createCampaignHandler(options: CampaignOptions) {
         const input = await request.json().catch(() => null) as { state?: unknown } | null
         const state = input?.state
         if (state !== "open" && state !== "closed") return json(400, { error: "invalid_campaign_state" })
-        if (!campaigns.transition(id, state)) return json(409, { error: "invalid_campaign_transition" })
+        if (state === "open") {
+          if (campaign.state !== "draft") return json(409, { error: "invalid_campaign_transition" })
+          if (!options.rewardFunding) return json(503, { error: "reward_wallet_unconfigured" })
+          let snapshot
+          try {
+            snapshot = await options.rewardFunding()
+          } catch {
+            return json(503, { error: "reward_funding_unavailable" })
+          }
+          const result = options.rewards.openCampaign(id, snapshot)
+          if (result !== "opened") return json(409, { error: result })
+        } else if (!campaigns.transition(id, state)) {
+          return json(409, { error: "invalid_campaign_transition" })
+        }
         return json(200, campaigns.get(id))
       }
       case "rewards":
-        return json(200, { campaignId: id, rewards: campaigns.ledger(id) })
+        return json(200, { campaignId: id, rewards: options.rewards.ledger(id) })
       case "responses": {
         const identity = await authenticate(request, options, CAMPAIGN_BODY_BYTES)
         if (identity instanceof Response) return identity
