@@ -1,0 +1,11 @@
+node_modules/
+.npm-cache/
+.env
+.env.*
+!.env.example
+data/
+.self/
+*.key
+*.pem
+*.sqlite*
+dist/

@@ -1,0 +1,36 @@
+# H1 verification record
+
+## Offline and simulated
+
+Node 24.14.1. TypeScript type checking passed. The offline suite completed with 11 passes, zero failures and zero skips. Node reported its experimental SQLite warning.
+
+| Scenario | Observed result |
+| --- | --- |
+| Official Self signing and verifier, with a simulated registry and facilitator | Changing one body byte caused 401. A valid fresh signature reached 402. The official x402 buyer signed separately for each attempt and reached simulated 200. |
+| Missing or invalid Self authentication | 401, with zero calls to payment verification or settlement. |
+| Verified request without payment | 402 carrying v2 exact Celo mainnet USDC requirements for 10,000 base units. |
+| Authorization payer or facilitator-verified payer differs from Self signer | 403, with zero settlement calls. |
+| Repeated Self signature | 401 before payment verification. |
+| SQLite database reopen | Accepted signatures, the request reservation and authorization nonce persisted. |
+| Concurrent and subsequent retries | A single simulated settlement and report. Reuse of the nonce or a changed body was rejected. |
+| Simulated failed settlement | 502 without a report or payment response header. A retry could not settle again. |
+| Simulated independent confirmation outage | 503 without delivery, then 200 on confirmation retry with the original receipt and no second settlement. |
+| Simulated facilitator pending with known hash | 503 while awaiting the receipt. A subsequent read-only confirmation returned 200 using that hash and did not call settlement again. |
+| Simulated token logs | Confirmed the exact receipt and rejected changes to nonce, payer, payee, amount and transaction status, including a matching transfer unrelated to the authorization. |
+
+## Real mainnet data, read-only
+
+The production report function checked the Celo chain ID and read finalized block [84670696](https://celoscan.io/block/84670696) from the public Forno RPC. This read used no wallet or facilitator credentials and did not go through the paid endpoint.
+
+| Field | Observed value |
+| --- | --- |
+| Evidence mode | celo-mainnet-rpc |
+| Topic | celo-network-snapshot |
+| Block hash | 0xea52a40f197aa21b6f5ee01f4a8b4bec9cb8fd5548afb57c1b816fe1de1e6d3b |
+| Block time | 2026-12-06 15:37:34 UTC |
+| Transactions | 11 |
+| Base fee per gas | 200000000000 wei |
+| Gas used / limit | 3580540 / 30000000 |
+| Gas utilization | 1193 basis points |
+
+No live Self registration, canonical ERC-8004 registration, x402 settlement or independent on-chain payment verification ran in H1.
