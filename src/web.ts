@@ -1,0 +1,130 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { isAddress, isHash, type Address, type Hash } from "viem"
+import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./service.js"
+import type { openStore } from "./store.js"
+
+const pages = new Set(["/", "/workspace", "/participate", "/report", "/proof"])
+const assets = new Map([
+  ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/assets/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/assets/rice.jpg", ["rice.jpg", "image/jpeg"]],
+])
+const cookieName = "humansignal_operator"
+const sessionSeconds = 8 * 60 * 60
+const operatorRoute = /^\/ui\/operator(\/campaigns(?:\/([^/]+)(?:\/(state))?)?)$/
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+
+export function isWebPath(path: string) {
+  return pages.has(path) || assets.has(path) || path.startsWith("/ui/")
+}
+
+export interface PublicReceipt {
+  campaignId: string
+  requestId: string
+  payer: Address
+  transaction: Hash
+}
+
+interface WebOptions {
+  origin: string
+  operatorToken?: string
+  password?: string
+  campaign: (request: Request) => Promise<Response>
+  verifyReceipt: (receipt: PublicReceipt) => Promise<boolean>
+}
+
+const digest = (value: string) => createHash("sha256").update(value).digest()
+
+export function createWebHandler(options: WebOptions) {
+  const { origin, operatorToken, password } = options
+  const workspaceEnabled = Boolean(operatorToken && password && /^[0-9a-f]{64}$/i.test(password) &&
+    password.toLowerCase() !== operatorToken.toLowerCase())
+  const passwordDigest = workspaceEnabled ? digest(password!) : undefined
+  const cookieFlags = `Path=/; HttpOnly; SameSite=Strict${origin.startsWith("https:") ? "; Secure" : ""}`
+  let session: { token: string; expires: number } | undefined
+
+  return async function handleWeb(request: Request) {
+    const url = new URL(request.url)
+    if (url.origin !== origin) return json(404, { error: "not_found" })
+    const { pathname } = url
+    if (pages.has(pathname) || assets.has(pathname)) {
+      if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" })
+      const [file, contentType] = assets.get(pathname) ?? ["index.html", "text/html; charset=utf-8"]
+      const bytes = request.method === "HEAD" ? null : new Uint8Array(readFileSync(new URL(`../web/${file}`, import.meta.url)))
+      return new Response(bytes, { headers: {
+        "content-type": contentType, "content-security-policy": policy, "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff", "cache-control": "no-cache",
+      } })
+    }
+
+    if (url.search) return json(404, { error: "not_found" })
+    const mutates = request.method !== "GET"
+    if (mutates && request.headers.get("origin") !== origin) return json(403, { error: "origin_required" })
+    const sessionCookie = (request.headers.get("cookie") ?? "").split(";").map((part) => part.trim())
+      .find((part) => part.startsWith(cookieName + "="))?.slice(cookieName.length + 1)
+    const signedIn = Boolean(session && session.expires > Date.now() && session.token === sessionCookie)
+
+    if (pathname === "/ui/session") {
+      if (request.method === "GET") return json(200, { enabled: workspaceEnabled, signedIn })
+      if (request.method === "DELETE") {
+        if (signedIn) session = undefined
+        return json(200, { signedIn: false }, { "set-cookie": `${cookieName}=; Max-Age=0; ${cookieFlags}` })
+      }
+      if (request.method !== "POST") return json(405, { error: "method_not_allowed" })
+      if (!passwordDigest) return json(503, { error: "workspace_unconfigured" })
+      const body = await request.json().catch(() => null) as { password?: unknown } | null
+      if (typeof body?.password !== "string" || body.password.length !== 64 ||
+          !timingSafeEqual(passwordDigest, digest(body.password))) return json(401, { error: "invalid_workspace_password" })
+      session = { token: randomBytes(32).toString("hex"), expires: Date.now() + sessionSeconds * 1000 }
+      return json(200, { enabled: true, signedIn: true }, {
+        "set-cookie": `${cookieName}=${session.token}; Max-Age=${sessionSeconds}; ${cookieFlags}`,
+      })
+    }
+
+    if (pathname === "/ui/receipt" && request.method === "POST") {
+      const body = await request.json().catch(() => null) as Partial<PublicReceipt> | null
+      if (typeof body?.campaignId !== "string" || !UUID.test(body.campaignId) ||
+          typeof body.requestId !== "string" || !UUID.test(body.requestId) ||
+          typeof body.payer !== "string" || !isAddress(body.payer) ||
+          typeof body.transaction !== "string" || !isHash(body.transaction)) {
+        return json(400, { error: "invalid_receipt_reference" })
+      }
+      try {
+        const verified = await options.verifyReceipt({
+          campaignId: body.campaignId.toLowerCase(), requestId: body.requestId.toLowerCase(),
+          payer: body.payer, transaction: body.transaction,
+        })
+        return verified ? json(200, { verified }) : json(404, { error: "receipt_not_found" })
+      } catch {
+        return json(503, { error: "receipt_unavailable" })
+      }
+    }
+
+    const route = operatorRoute.exec(pathname)
+    if (!route || (route[2] && !UUID.test(route[2]))) return json(404, { error: "not_found" })
+    if (!workspaceEnabled) return json(503, { error: "workspace_unconfigured" })
+    if (!signedIn) return json(401, { error: "workspace_sign_in_required" })
+    const method = route[2] && !route[3] ? "GET" : "POST"
+    if (request.method !== method) return json(405, { error: "method_not_allowed" })
+    return options.campaign(new Request(new URL(route[1].toLowerCase(), origin), {
+      method, headers: { authorization: `Bearer ${operatorToken}`, "content-type": "application/json" },
+      body: method === "POST" ? await request.arrayBuffer() : undefined,
+    }))
+  }
+}
+
+export function createWebReceiptVerifier(
+  store: ReturnType<typeof openStore>, confirm: (evidence: TransferEvidence) => Promise<void>,
+) {
+  return async ({ campaignId, requestId, payer, transaction }: PublicReceipt) => {
+    const buyer = payer.toLowerCase() as Address
+    const purchase = store.get(buyer, requestId)
+    if (!purchase || purchase.state !== "completed" || !purchase.receipt ||
+        purchase.nonce !== campaignPurchaseNonce(`/campaigns/${campaignId}/report`, requestId, buyer, purchase.payTo)) return false
+    const receipt = JSON.parse(purchase.receipt) as { transaction?: string }
+    if (receipt.transaction?.toLowerCase() !== transaction.toLowerCase()) return false
+    await confirm({ transaction, payer: buyer, payTo: purchase.payTo as Address, nonce: purchase.nonce as Hash })
+    return true
+  }
+}

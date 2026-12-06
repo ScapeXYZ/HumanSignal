@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HumanSignal helps businesses collect distinct, Self-verified customer feedback and turn it into research they can check.">
+  <title>HumanSignal — Verified customer research</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="HumanSignal home">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-4 4 8 2-4h6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        HumanSignal
+      </a>
+      <button class="nav-toggle button button-outline" type="button" aria-controls="navigation" aria-expanded="false" hidden>Menu</button>
+      <nav id="navigation" aria-label="Main navigation">
+        <a data-nav href="/participate">Participate</a>
+        <a data-nav href="/report">Reports</a>
+        <a data-nav href="/proof">Proof</a>
+        <a data-nav class="button button-primary" href="/workspace">Workspace <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section data-page="/" class="landing">
+      <div class="hero">
+        <div class="hero-content">
+          <h1>Real people.<br>Real insights.<br><em>Verifiable participation.</em></h1>
+          <p>Ask your customers a question, collect one answer per verified person, and turn what you learn into a report you can check.</p>
+          <div class="actions">
+            <a class="button button-primary" href="/workspace">Start a campaign <span aria-hidden="true">↗</span></a>
+            <a class="button button-outline" href="/proof">See the proof</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <img src="/assets/rice.jpg" alt="An illustrative bowl of cooked white rice beside an olive linen cloth" width="1280" height="853" fetchpriority="high">
+          <figcaption>
+            <div><p class="eyebrow">Temi Van pilot</p><p>How satisfied are customers with the rice after cooking it?</p></div>
+            <span class="state" data-state="pending">Planned</span>
+          </figcaption>
+        </figure>
+      </div>
+      <section class="journey" aria-labelledby="journey-title">
+        <div class="section-heading">
+          <h2 id="journey-title">From questions to evidence</h2>
+          <p>Three steps to better customer research.</p>
+        </div>
+        <div class="three-up">
+          <article class="card capability">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8m-8 4h6m-6 4h4"/></svg></span>
+            <h3>Run a campaign</h3>
+            <p>Choose what you want to learn, write your questions, and set a participant target and reward.</p>
+            <a class="text-link" href="/workspace">Open the workspace <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card capability">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-3.5 7-10V6l-7-3-7 3v6c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <h3>Collect verified feedback</h3>
+            <p>Self helps HumanSignal accept one response per verified person per campaign.</p>
+            <a class="text-link" href="/participate">See how to respond <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card capability">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg></span>
+            <h3>Unlock the report</h3>
+            <p>See the answers and their references in one report. A closed campaign report costs 0.01 USDC.</p>
+            <a class="text-link" href="/report">Find a report <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section data-page="/workspace" class="app-page" hidden>
+      <div class="page-heading"><h1>Research workspace</h1><p>Create a campaign, share its questions, and decide when to close it.</p></div>
+      <p id="workspace-status" class="notice" role="status" aria-live="polite">Checking workspace access…</p>
+      <form id="login-form" class="card form-card narrow" hidden>
+        <h2>Operator sign-in</h2>
+        <label for="workspace-password">Workspace password</label>
+        <input type="password" name="password" id="workspace-password" autocomplete="current-password" required maxlength="64">
+        <button class="button button-primary" type="submit">Sign in</button>
+      </form>
+      <div id="workspace-content" hidden>
+        <div class="workspace-actions"><button class="button button-outline" id="logout" type="button">Sign out</button></div>
+        <div class="two-up workspace-grid">
+          <form class="card form-card" id="create-campaign">
+            <h2>New campaign</h2>
+            <label for="objective">What do you want to learn?</label>
+            <textarea id="objective" name="objective" rows="3" maxlength="1000" required></textarea>
+            <label for="questions">Questions</label>
+            <textarea id="questions" name="questions" rows="5" aria-describedby="question-guide" required></textarea>
+            <p class="field-note" id="question-guide">Write one question per line, up to 20.</p>
+            <div class="form-columns">
+              <div><label for="target">Participant target</label><input id="target" name="target" type="number" min="1" max="1000" step="1" required></div>
+              <div><label for="reward">Reward per person (USDC)</label><input id="reward" name="reward" type="text" inputmode="decimal" required></div>
+              <div><label for="budget">Total budget (USDC)</label><input id="budget" name="budget" type="text" inputmode="decimal" required></div>
+            </div>
+            <button class="button button-primary" type="submit">Create draft</button>
+          </form>
+          <aside>
+            <form class="card form-card" id="operator-campaign-search">
+              <h2>Campaign status</h2>
+              <label for="operator-campaign-id">Campaign ID</label>
+              <input id="operator-campaign-id" name="campaign" required spellcheck="false" autocomplete="off">
+              <button class="button button-outline" type="submit">Find campaign</button>
+              <p id="operator-empty" class="field-note">Create a draft or enter a saved campaign ID.</p>
+            </form>
+            <section class="card form-card side-card" id="operator-selection" hidden aria-labelledby="operation-heading">
+              <h2 id="operation-heading">Selected campaign</h2>
+              <div id="operator-summary"></div>
+              <div class="actions">
+                <button id="open-campaign" class="button button-primary" type="button" hidden>Open campaign</button>
+                <button id="close-campaign" class="button button-primary" type="button" hidden>Close campaign</button>
+                <a id="participant-share" class="text-link" hidden>Participant link <span aria-hidden="true">↗</span></a>
+                <a id="report-share" class="text-link" hidden>Report page <span aria-hidden="true">↗</span></a>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="/participate" class="app-page" hidden>
+      <div class="page-heading"><h1>Share your feedback</h1><p>Find the campaign, answer its questions, then submit with your verified Self agent.</p></div>
+      <div class="two-up">
+        <div>
+          <form class="card form-card" id="participant-search">
+            <h2>Find your campaign</h2>
+            <label for="participant-id">Campaign ID</label>
+            <input id="participant-id" name="campaign" required spellcheck="false" autocomplete="off">
+            <button class="button button-primary" type="submit">Load campaign</button>
+          </form>
+          <p id="participant-status" class="notice" role="status" aria-live="polite">Open your invitation link or enter its campaign ID.</p>
+          <form class="card form-card side-card" id="feedback-form" hidden>
+            <h2>Campaign questions</h2>
+            <div id="participant-summary"></div>
+            <div id="feedback-questions" class="form-stack"></div>
+            <button class="button button-primary" type="submit">Download answers</button>
+            <div id="feedback-handoff" hidden>
+              <p>Run this in the HumanSignal project to send your signed response. Reuse the same response ID and answers file if you retry.</p>
+              <pre><code id="feedback-command"></code></pre>
+              <button type="button" class="button button-outline" data-copy="feedback-command">Copy submission command</button>
+            </div>
+          </form>
+        </div>
+        <aside class="card sidebar">
+          <h2>How Self works</h2>
+          <p>Self checks that a registered agent is backed by a verified person. The local agent signs your response and HumanSignal verifies it before accepting it.</p>
+          <details>
+            <summary>Set up a verified agent</summary>
+            <p>Use the Self Agent ID onboarding flow. It opens a browser handoff and asks you to scan your passport in the Self mobile app. Set <code>BUYER_KEY_FILE</code> on your own machine after onboarding.</p>
+            <p>Your private key stays on your machine. This page prepares your answers. The supported local client submits them.</p>
+            <a class="text-link" href="https://github.com/selfxyz/self-agent-id">Official Self Agent ID guide <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/SOURCES.md#self-agent-id">HumanSignal setup commands <span aria-hidden="true">↗</span></a>
+          </details>
+          <p class="field-note">Answers may appear in the report. Leave out personal or identifying details.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section data-page="/report" class="app-page" hidden>
+      <div class="page-heading"><h1>Campaign reports</h1><p>Buy a closed campaign report with a verified Self agent, then open the saved report and check its receipt here.</p></div>
+      <div class="two-up">
+        <div>
+          <form class="card form-card" id="report-search">
+            <h2>Find a closed campaign</h2>
+            <label for="report-id">Campaign ID</label>
+            <input id="report-id" name="campaign" required spellcheck="false" autocomplete="off">
+            <button class="button button-primary" type="submit">Load campaign</button>
+          </form>
+          <p class="notice" id="report-status" role="status" aria-live="polite">Enter the campaign ID from the operator.</p>
+          <div id="report-purchase" class="card form-card side-card" hidden>
+            <h2>Purchase report</h2>
+            <div id="buyer-summary"></div>
+            <p><strong>0.01 USDC on Celo</strong> through x402. Review and approve the purchase before running the local command.</p>
+            <button id="prepare-purchase" class="button button-primary" type="button">Prepare purchase command</button>
+            <div id="purchase-handoff" hidden>
+              <p>Run this with your protected Self agent configuration. The client checks the seller address before signing.</p>
+              <pre><code id="purchase-command"></code></pre>
+              <button type="button" class="button button-outline" data-copy="purchase-command">Copy purchase command</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <section class="card form-card" aria-labelledby="open-report-title">
+            <h2 id="open-report-title">Open a saved report</h2>
+            <label for="report-file">Buyer output JSON file</label>
+            <input id="report-file" type="file" accept=".json,application/json">
+            <p class="field-note">The report stays in this tab. Only the receipt reference is sent for checking.</p>
+            <p id="receipt-status" class="notice" role="status" aria-live="polite" hidden></p>
+            <div id="report-preview" hidden></div>
+          </section>
+          <section class="card form-card side-card" aria-labelledby="integrity-heading">
+            <h2 id="integrity-heading">Check report integrity</h2>
+            <p>Use the local H4.2 verifier with the report, its private opening, and the expected publisher and Celo transaction.</p>
+            <details id="integrity-instructions">
+              <summary>Show local verification command</summary>
+              <pre><code id="integrity-command">$reportFile = Read-Host 'Path to the saved report object'
+$openingFile = Read-Host 'Path to the private opening JSON'
+$campaignId = Read-Host 'Expected campaign ID'
+$expectedSender = Read-Host 'Expected publisher address'
+$transactionHash = Read-Host 'Expected anchor transaction hash'
+node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $campaignId $expectedSender $transactionHash</code></pre>
+              <button class="button button-outline" type="button" data-copy="integrity-command">Copy verification command</button>
+              <p class="field-note">Save the report object from this page. Obtain the opening privately from the publisher and keep both files outside the repository.</p>
+              <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/REPORT_INTEGRITY.md">Verification guide <span aria-hidden="true">↗</span></a>
+            </details>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="/proof" class="app-page" hidden>
+      <div class="page-heading"><h1>What has been proven</h1><p>Track the difference between live integration evidence, tested features, and work still ahead.</p></div>
+      <div class="proof-list">
+        <article class="card proof-card">
+          <span class="state" data-state="closed">Mainnet verified</span>
+          <h2>Team integration probe</h2>
+          <p>On Celo, a request without Self authentication received <code>401</code>. A verified request received <code>402</code>. The team paid 0.01 USDC and received <code>200</code> with the Celo snapshot.</p>
+          <div class="actions">
+            <a class="text-link" href="https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e">Settlement receipt <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff">ERC-8004 registration #10301 <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="card proof-card">
+          <span class="state" data-state="draft">Offline tested</span>
+          <h2>Campaigns, rewards and integrity</h2>
+          <p>The offline tests cover campaign controls, one response per verified human, report purchase behavior, reward settlement safeguards, and report commitment verification.</p>
+          <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/test/RESULTS.md">Test evidence <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="card proof-card">
+          <span class="state" data-state="pending">Pending</span>
+          <h2>Temi Van customer pilot</h2>
+          <p>The pilot plans to ask three distinct Self-verified participants about the quality of rice after cooking. Genuine responses, participant payouts, an independent report purchase, final Loops PayTo enrollment, and live report anchoring remain pending.</p>
+          <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/ELIGIBILITY.md">Evidence and eligibility notes <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+    <noscript><p class="notice">Enable JavaScript to use campaign, report, and proof pages.</p></noscript>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="/">HumanSignal</a><p>Customer research with verifiable participation.</p><a class="text-link" href="/proof">Public evidence <span aria-hidden="true">↗</span></a></div></footer>
+  <div class="toast" id="copy-status" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

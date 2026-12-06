@@ -13,6 +13,7 @@ import { openCampaigns } from "./campaign.js"
 import { CAMPAIGN_BODY_BYTES, createCampaignHandler } from "./campaign-http.js"
 import { createRewardChain } from "./reward-chain.js"
 import { openRewards } from "./rewards.js"
+import { createWebHandler, createWebReceiptVerifier, isWebPath } from "./web.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -73,18 +74,23 @@ const handleCampaign = createCampaignHandler({
   // The resource server retries pending settlement and can discard the first known hash.
   settle: (payload, requirements) => facilitator.settle(payload, requirements),
 })
+const handleWeb = createWebHandler({
+  origin: resourceUrl.origin, operatorToken: adminToken, password: process.env.WEB_OPERATOR_PASSWORD,
+  campaign: handleCampaign, verifyReceipt: createWebReceiptVerifier(shared.store, evidence.confirm),
+})
 
 const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (input, output) => {
   const rawUrl = input.url ?? ""
   const isProbe = rawUrl === "/research"
   const isCampaign = rawUrl === "/campaigns" || rawUrl.startsWith("/campaigns/")
+  const isWeb = isWebPath(rawUrl.split("?", 1)[0])
   if (isProbe && input.method !== "POST") {
     output.writeHead(405, { allow: "POST" })
     output.end()
     input.resume()
     return
   }
-  if (!isProbe && !isCampaign) {
+  if (!isProbe && !isCampaign && !isWeb) {
     output.writeHead(404)
     output.end()
     input.resume()
@@ -112,7 +118,7 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     const body = method === "GET" || method === "HEAD" ? undefined : new Uint8Array(Buffer.concat(chunks, length))
     const request = new Request(url, { method, headers, body })
     const response = url.origin !== resourceUrl.origin ? json(404, { error: "not_found" }) :
-      await (isProbe ? handleProbe(request) : handleCampaign(request))
+      await (isProbe ? handleProbe(request) : isCampaign ? handleCampaign(request) : handleWeb(request))
     output.writeHead(response.status, Object.fromEntries(response.headers))
     output.end(Buffer.from(await response.arrayBuffer()))
   } catch {

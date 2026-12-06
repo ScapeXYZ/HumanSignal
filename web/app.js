@@ -1,0 +1,465 @@
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const address = /^0x[0-9a-f]{40}$/i
+const hash = /^0x[0-9a-f]{64}$/i
+const byId = (id) => document.getElementById(id)
+const visible = (id, show = true) => { byId(id).hidden = !show }
+const currentPage = window.location.pathname
+const knownPage = [...document.querySelectorAll("[data-page]")].find((page) => page.dataset.page === currentPage)
+
+for (const page of document.querySelectorAll("[data-page]")) page.hidden = page !== knownPage
+for (const link of document.querySelectorAll("[data-nav]")) {
+  if (link.pathname === currentPage) link.setAttribute("aria-current", "page")
+}
+const pageTitle = knownPage?.querySelector("h1")?.textContent
+if (pageTitle && currentPage !== "/") document.title = pageTitle + " — HumanSignal"
+
+const menu = document.querySelector(".nav-toggle")
+menu.hidden = false
+menu.addEventListener("click", () => {
+  const expanded = menu.getAttribute("aria-expanded") === "true"
+  menu.setAttribute("aria-expanded", String(!expanded))
+  byId("navigation").classList.toggle("menu-open", !expanded)
+})
+
+function element(tag, text, className) {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
+function notice(id, text, kind = "info") {
+  const node = byId(id)
+  node.hidden = !text
+  node.textContent = text
+  node.dataset.kind = kind
+}
+
+const messages = {
+  invalid_workspace_password: "That workspace password was not accepted.",
+  workspace_unconfigured: "The operator has not enabled browser sign-in on this server.",
+  workspace_sign_in_required: "Your session has ended. Reload the workspace to sign in again.",
+  origin_required: "Use the seller’s configured address to continue.",
+  invalid_campaign: "Review the objective, questions, participant target, and reward budget.",
+  not_found: "This campaign could not be found.",
+  insufficient_reward_funds: "The reward wallet does not have enough confirmed USDC to open this campaign.",
+  reward_wallet_unconfigured: "The server needs a reward wallet before this campaign can open.",
+  reward_funding_unavailable: "The server could not check confirmed reward funds. Try again later.",
+  stale_reward_funding: "The funding check is behind the last confirmed balance. Try again later.",
+  invalid_campaign_transition: "The campaign can no longer make that change. Find it again to refresh its status.",
+  receipt_not_found: "This seller could not match the receipt to a completed purchase for that campaign.",
+  receipt_unavailable: "The seller could not check the receipt on Celo. You can try the read-only check again.",
+  invalid_receipt_reference: "The saved file is missing a valid receipt reference.",
+}
+
+async function api(path, { method = "GET", data, signal } = {}) {
+  let response
+  try {
+    response = await fetch(path, {
+      method, signal, credentials: "same-origin",
+      headers: data === undefined ? {} : { "content-type": "application/json" },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    })
+  } catch (error) {
+    if (error.name === "AbortError") throw error
+    throw new Error("The seller could not be reached. Check the address and try again.")
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok || !body) throw new Error(messages[body?.error] ?? "The seller could not complete this request.")
+  return body
+}
+
+function loading(button, busy) {
+  if (!button) return
+  button.disabled = busy
+  if (busy) button.setAttribute("aria-busy", "true")
+  else button.removeAttribute("aria-busy")
+}
+
+function formAction(id, statusId, message, action) {
+  byId(id).addEventListener("submit", async (event) => {
+    event.preventDefault()
+    const button = event.submitter ?? event.currentTarget.querySelector('button[type="submit"]')
+    const values = new FormData(event.currentTarget)
+    loading(button, true)
+    notice(statusId, message)
+    try {
+      await action(values)
+    } catch (error) {
+      notice(statusId, error.message, "error")
+    } finally {
+      loading(button, false)
+    }
+  })
+}
+
+function campaignId(value) {
+  const id = String(value ?? "").trim().toLowerCase()
+  if (!uuid.test(id)) throw new Error("Enter a valid campaign ID from your invitation or workspace.")
+  return id
+}
+
+function usdcAtomic(value) {
+  const amount = String(value ?? "").trim()
+  if (!/^\d{1,10}(?:\.\d{1,6})?$/.test(amount)) throw new Error("Enter USDC amounts with up to six decimal places.")
+  const [whole, decimal = ""] = amount.split(".")
+  const result = Number(whole) * 1_000_000 + Number(decimal.padEnd(6, "0"))
+  if (!Number.isSafeInteger(result) || result <= 0) throw new Error("Rewards and budget must be positive supported amounts.")
+  return result
+}
+
+function usdc(amount) {
+  const atomic = BigInt(amount)
+  const fraction = String(atomic % 1_000_000n).padStart(6, "0").replace(/0+$/, "")
+  return `${atomic / 1_000_000n}${fraction ? "." + fraction : ""} USDC`
+}
+
+function summary(id, campaign, includeQuestions = false) {
+  const state = element("span", { draft: "Draft", open: "Open", closed: "Closed" }[campaign.state], "state")
+  state.dataset.state = campaign.state
+  const objective = element("p", campaign.objective, "objective")
+  const list = element("dl", undefined, "campaign-fields")
+  for (const [key, value] of [
+    ["Participant target", String(campaign.target)], ["Reward", usdc(campaign.reward)], ["Budget", usdc(campaign.budget)],
+  ]) list.append(element("dt", key), element("dd", value))
+  const target = byId(id)
+  target.replaceChildren(state, objective, list)
+  if (includeQuestions) {
+    const questions = element("ol", undefined, "question-list")
+    for (const question of campaign.questions) questions.append(element("li", question))
+    target.append(questions)
+  }
+}
+
+function link(id, path, campaign) {
+  byId(id).href = `${path}?campaign=${encodeURIComponent(campaign)}`
+  visible(id)
+}
+
+function setupWorkspace() {
+  let selected
+  function showSession(state) {
+    visible("login-form", state.enabled && !state.signedIn)
+    visible("workspace-content", state.signedIn)
+    notice("workspace-status", !state.enabled ? messages.workspace_unconfigured :
+      state.signedIn ? "" : "Sign in to manage campaigns.")
+  }
+  function showCampaign(campaign) {
+    selected = campaign
+    byId("operator-campaign-id").value = campaign.id
+    summary("operator-summary", campaign, true)
+    visible("operator-selection")
+    visible("operator-empty", false)
+    visible("open-campaign", campaign.state === "draft")
+    visible("close-campaign", campaign.state === "open")
+    visible("participant-share", false)
+    visible("report-share", false)
+    if (campaign.state === "open") link("participant-share", "/participate", campaign.id)
+    if (campaign.state === "closed") link("report-share", "/report", campaign.id)
+  }
+  api("/ui/session").then(showSession).catch((error) => notice("workspace-status", error.message, "error"))
+  formAction("login-form", "workspace-status", "Signing in…", async (values) => {
+    byId("login-form").reset()
+    showSession(await api("/ui/session", { method: "POST", data: { password: values.get("password") } }))
+    byId("objective").focus()
+  })
+  byId("logout").addEventListener("click", async () => {
+    loading(byId("logout"), true)
+    try {
+      await api("/ui/session", { method: "DELETE" })
+      selected = undefined
+      byId("create-campaign").reset()
+      byId("operator-campaign-search").reset()
+      byId("operator-summary").replaceChildren()
+      visible("operator-selection", false)
+      visible("operator-empty")
+      showSession({ enabled: true, signedIn: false })
+      byId("workspace-password").focus()
+    } catch (error) {
+      notice("workspace-status", error.message, "error")
+    } finally {
+      loading(byId("logout"), false)
+    }
+  })
+  formAction("create-campaign", "workspace-status", "Creating the campaign draft…", async (values) => {
+    const questions = String(values.get("questions")).split(/\r?\n/).map((question) => question.trim()).filter(Boolean)
+    if (questions.length < 1 || questions.length > 20 || questions.some((question) => question.length > 500)) {
+      throw new Error("Enter 1 to 20 questions, each up to 500 characters.")
+    }
+    const campaign = await api("/ui/operator/campaigns", { method: "POST", data: {
+      objective: String(values.get("objective")).trim(), questions, target: Number(values.get("target")),
+      reward: usdcAtomic(values.get("reward")), budget: usdcAtomic(values.get("budget")),
+    } })
+    showCampaign(campaign)
+    notice("workspace-status", "Draft created. Save the campaign ID to find it later.", "success")
+  })
+  formAction("operator-campaign-search", "workspace-status", "Looking up the campaign…", async (values) => {
+    const campaign = await api("/ui/operator/campaigns/" + campaignId(values.get("campaign")))
+    showCampaign(campaign)
+    notice("workspace-status", "Campaign found.", "success")
+  })
+  for (const [id, state] of [["open-campaign", "open"], ["close-campaign", "closed"]]) {
+    byId(id).addEventListener("click", async (event) => {
+      if (!selected || (state === "closed" && !window.confirm("Close this campaign? It will stop accepting responses."))) return
+      const button = event.currentTarget
+      const target = selected.id
+      loading(button, true)
+      notice("workspace-status", state === "open" ? "Checking reward funds and opening…" : "Closing the campaign…")
+      try {
+        const updated = await api(`/ui/operator/campaigns/${target}/state`, { method: "POST", data: { state } })
+        if (selected?.id === target) showCampaign(updated)
+        notice("workspace-status", state === "open" ? "Campaign opened. Share the participant link." :
+          "Campaign closed. Its report is available to buy.", "success")
+      } catch (error) {
+        notice("workspace-status", error.message, "error")
+      } finally {
+        loading(button, false)
+      }
+    })
+  }
+}
+
+const invitation = new URLSearchParams(window.location.search).get("campaign")
+
+function autoLoad(inputId, formId) {
+  if (!invitation) return
+  byId(inputId).value = invitation
+  byId(formId).requestSubmit()
+}
+
+function downloadJson(value, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }))
+  const file = element("a")
+  file.href = url
+  file.download = name
+  document.body.append(file)
+  file.click()
+  file.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1_000)
+}
+
+function setupParticipant() {
+  let selected
+  const preparedResponses = new Map()
+  formAction("participant-search", "participant-status", "Loading campaign questions…", async (values) => {
+    selected = undefined
+    visible("feedback-form", false)
+    visible("feedback-handoff", false)
+    const campaign = await api("/campaigns/" + campaignId(values.get("campaign")))
+    summary("participant-summary", campaign)
+    if (campaign.state !== "open") {
+      notice("participant-status", "This campaign is closed to responses.")
+      return
+    }
+    selected = campaign
+    preparedResponses.clear()
+    const stack = byId("feedback-questions")
+    stack.replaceChildren()
+    campaign.questions.forEach((question, index) => {
+      const id = "answer-" + index
+      const label = element("label", question)
+      label.htmlFor = id
+      const field = element("textarea")
+      field.id = id
+      field.name = "answer"
+      field.required = true
+      field.maxLength = 1000
+      field.rows = 3
+      stack.append(label, field)
+    })
+    visible("feedback-form")
+    notice("participant-status", "This campaign is accepting responses.")
+  })
+  formAction("feedback-form", "participant-status", "Preparing your answers…", async (values) => {
+    if (!selected) throw new Error("Load an open campaign first.")
+    const answers = values.getAll("answer").map((value) => String(value).trim())
+    if (answers.some((answer) => !answer)) throw new Error("Answer each question before downloading.")
+    const content = JSON.stringify(answers)
+    const responseId = preparedResponses.get(content) ?? crypto.randomUUID()
+    preparedResponses.set(content, responseId)
+    downloadJson(answers, `humansignal-answers-${responseId}.json`)
+    byId("feedback-command").textContent = [
+      `$env:RESEARCH_URL = '${window.location.origin}/research'`,
+      "$env:BUYER_KEY_FILE = Read-Host 'Path to your protected Self agent key file'",
+      "$answersFile = Read-Host 'Path to the downloaded answers JSON'",
+      `npm.cmd run participate -- ${selected.id} ${responseId} $answersFile`,
+    ].join("\n")
+    visible("feedback-handoff")
+    notice("participant-status", "Answers downloaded. Use the signed-agent command to submit them.", "success")
+  })
+  byId("feedback-questions").addEventListener("input", () => {
+    if (!byId("feedback-handoff").hidden) {
+      visible("feedback-handoff", false)
+      notice("participant-status", "Answers changed. Download a file for these answers before submitting.")
+    }
+  })
+  autoLoad("participant-id", "participant-search")
+}
+
+const tabPurchases = new Map()
+
+function purchaseId(campaign) {
+  if (tabPurchases.has(campaign)) return tabPurchases.get(campaign)
+  const key = `humansignal.purchase.${campaign}`
+  let id = crypto.randomUUID()
+  try {
+    const saved = sessionStorage.getItem(key)
+    if (saved && uuid.test(saved)) id = saved
+    else sessionStorage.setItem(key, id)
+  } catch {
+    // Keep the ID in this tab if the browser disables session storage.
+  }
+  tabPurchases.set(campaign, id)
+  return id
+}
+
+function parseReport(text) {
+  const file = JSON.parse(text.replace(/^\uFEFF/, ""))
+  const { requestId, report } = file?.body ?? {}
+  const receipt = file?.receipt
+  if (file?.status !== 200 || !uuid.test(requestId ?? "") || !uuid.test(report?.campaignId ?? "") ||
+      !receipt?.success || receipt.network !== "eip155:42220" || receipt.amount !== "10000" ||
+      !address.test(receipt.payer ?? "") || !hash.test(receipt.transaction ?? "") ||
+      typeof report.objective !== "string" || !Number.isSafeInteger(report.responseCount) ||
+      !Number.isSafeInteger(report.target) || !Array.isArray(report.questions) || !Array.isArray(report.limitations) ||
+      !report.limitations.every((value) => typeof value === "string") ||
+      !report.questions.every((item) => typeof item?.question === "string" && Array.isArray(item.answers) &&
+        item.answers.every((answer) => typeof answer?.answer === "string" && Number.isSafeInteger(answer.count) &&
+          Array.isArray(answer.responseIds) && answer.responseIds.every((ref) => typeof ref === "string" && uuid.test(ref))))) {
+    throw new Error("Choose the JSON output of a successful campaign report purchase.")
+  }
+  return { requestId, report, receipt }
+}
+
+function renderReport(report, receipt) {
+  const preview = byId("report-preview")
+  const explorer = element("a", "View settlement on CeloScan ↗", "text-link")
+  explorer.href = "https://celoscan.io/tx/" + receipt.transaction
+  const save = element("button", "Save report for integrity verification", "button button-outline")
+  save.type = "button"
+  save.addEventListener("click", () => downloadJson(report, `humansignal-report-${report.campaignId}.json`))
+  preview.replaceChildren(explorer,
+    element("h3", report.objective), element("p", `${report.responseCount} of ${report.target} target responses`))
+  for (const result of report.questions) {
+    const block = element("article", undefined, "report-question")
+    block.append(element("h4", result.question))
+    for (const group of result.answers) {
+      const refs = element("details", undefined, "response-refs")
+      refs.append(element("summary", "Response references"), element("p", group.responseIds.join(", ")))
+      block.append(element("p", `${group.answer} (${group.count})`), refs)
+    }
+    if (!result.answers.length) block.append(element("p", "No accepted answers."))
+    preview.append(block)
+  }
+  const list = element("ul", undefined, "limitation-list")
+  for (const limitation of report.limitations) list.append(element("li", limitation))
+  preview.append(element("h4", "Limitations"), list, save)
+  visible("report-preview")
+}
+
+function setupBuyer() {
+  let selected
+  let receiptCheck
+  formAction("report-search", "report-status", "Loading campaign status…", async (values) => {
+    selected = undefined
+    receiptCheck?.abort()
+    const input = byId("report-file")
+    input.value = ""
+    input.disabled = true
+    byId("report-preview").replaceChildren()
+    visible("report-preview", false)
+    notice("receipt-status", "")
+    visible("report-purchase", false)
+    visible("purchase-handoff", false)
+    try {
+      const campaign = await api("/campaigns/" + campaignId(values.get("campaign")))
+      if (campaign.state !== "closed") {
+        notice("report-status", "The report becomes available after the operator closes the campaign.")
+        return
+      }
+      selected = campaign
+      summary("buyer-summary", selected)
+      visible("report-purchase")
+      notice("report-status", "This campaign is closed. A report is available through the signed-agent client.")
+    } finally {
+      input.disabled = false
+    }
+  })
+  byId("prepare-purchase").addEventListener("click", () => {
+    if (!selected) return
+    const id = purchaseId(selected.id)
+    byId("purchase-command").textContent = [
+      `$env:RESEARCH_URL = '${window.location.origin}/research'`,
+      "$env:SELLER_PAY_TO = Read-Host 'Confirmed seller PayTo address'",
+      "$env:BUYER_KEY_FILE = Read-Host 'Path to your protected Self agent key file'",
+      "$folder = Join-Path $env:LOCALAPPDATA 'HumanSignal/Reports'",
+      "New-Item -ItemType Directory -Path $folder -Force | Out-Null",
+      `$file = Join-Path $folder 'report-${id}.json'`,
+      "$previousEncoding = [Console]::OutputEncoding",
+      "try {",
+      "  [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)",
+      `  $reportOutput = node --env-file-if-exists=.env --import tsx src/buyer.ts ${id} ${selected.id}`,
+      "  if ($LASTEXITCODE -eq 0) {",
+      "    $reportJson = $reportOutput -join [Environment]::NewLine",
+      "    $receiptResult = $reportJson | ConvertFrom-Json -ErrorAction Stop",
+      "    if ($receiptResult.status -eq 200 -and $receiptResult.receipt.success) {",
+      "      [IO.File]::WriteAllText($file, $reportJson, [Text.UTF8Encoding]::new($false))",
+      "      Write-Output $file",
+      "    }",
+      "  }",
+      "} finally { [Console]::OutputEncoding = $previousEncoding }",
+    ].join("\n")
+    visible("purchase-handoff")
+    notice("report-status", "Purchase command ready. If payment is interrupted, reconcile this purchase ID before retrying.")
+  })
+  byId("report-file").addEventListener("change", async (event) => {
+    receiptCheck?.abort()
+    const check = new AbortController()
+    receiptCheck = check
+    const file = event.currentTarget.files[0]
+    visible("report-preview", false)
+    byId("report-preview").replaceChildren()
+    notice("receipt-status", file ? "Checking the saved receipt…" : "")
+    if (!file) return
+    try {
+      if (file.size > 128 * 1024 * 1024) throw new Error("The report file exceeds the browser’s 128 MB preview limit.")
+      let parsed
+      try {
+        parsed = parseReport(await file.text())
+      } catch {
+        throw new Error("Choose the JSON output of a successful campaign report purchase.")
+      }
+      if (check.signal.aborted) return
+      const { report, receipt, requestId } = parsed
+      if (selected && report.campaignId !== selected.id) throw new Error("This file belongs to a different campaign.")
+      const result = await api("/ui/receipt", { method: "POST", signal: check.signal, data: {
+        campaignId: report.campaignId, requestId, payer: receipt.payer, transaction: receipt.transaction,
+      } })
+      if (check.signal.aborted) return
+      if (!result.verified) throw new Error("Receipt verification did not complete.")
+      renderReport(report, receipt)
+      notice("receipt-status", "Celo receipt verified for 0.01 USDC. The report below is from your local file. Check its contents with H4.2.", "success")
+    } catch (error) {
+      if (!check.signal.aborted) notice("receipt-status", error.message, "error")
+    }
+  })
+  autoLoad("report-id", "report-search")
+}
+
+let toastTimer
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(byId(button.dataset.copy).textContent)
+      notice("copy-status", "Command copied.", "success")
+    } catch {
+      notice("copy-status", "Select the command text to copy it.", "error")
+    }
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => notice("copy-status", ""), 4_000)
+  })
+}
+
+if (currentPage === "/workspace") setupWorkspace()
+if (currentPage === "/participate") setupParticipant()
+if (currentPage === "/report") setupBuyer()

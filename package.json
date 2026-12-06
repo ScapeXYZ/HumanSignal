@@ -8,6 +8,7 @@
     "seller": "node --env-file-if-exists=.env --import tsx src/seller.ts",
     "buyer": "node --env-file-if-exists=.env --import tsx src/buyer.ts",
     "participate": "node --env-file-if-exists=.env --import tsx src/participant.ts",
+    "build": "node --check web/app.js && tsc -p tsconfig.build.json && node scripts/build-web.mjs",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
