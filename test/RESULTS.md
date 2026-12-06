@@ -1,6 +1,16 @@
-# H1 verification record
+# HumanSignal verification record
 
-## Offline and simulated
+## E1 live mainnet integration probe
+
+The team-controlled Celo snapshot probe returned unsigned `401` without a payment challenge, Self-verified `402`, and paid `200` with the report. The buyer was Self Agent ID `280`. HumanSignal's canonical ERC-8004 ID is `10301`. The purchase UUID was `e5f0978c-d2cf-482a-a1de-5631aab71e34`.
+
+An independent Celo mainnet RPC verified the successful settlement in block `84680741`. USDC log `38` matched the EIP-3009 payer and authorization nonce. Adjacent log `39` showed a transfer of `0.01 USDC` (`10000` base units) from `0x6F028ad68C888845B06f70033d7797a186811F77` to `0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815`. [Settlement receipt](https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e) · [Self verification call](https://github.com/ScapeXYZ/HumanSignal./blob/ab7c6f606100816ba7ceb6f4cdc0ccb1857f0180/src/service.ts#L74) · [Full eligibility evidence](../ELIGIBILITY.md#2-verified-mainnet-integration-probe)
+
+Both wallets were team-controlled. The probe provides integration evidence only. Independent customer purchase and completed campaign evidence remain unverified. Final Loops PayTo enrollment remains pending.
+
+## H1 verification record
+
+### Offline and simulated
 
 Node 24.14.1. TypeScript type checking passed. The offline suite completed with 11 passes, zero failures and zero skips. Node reported its experimental SQLite warning.
 
@@ -18,7 +28,7 @@ Node 24.14.1. TypeScript type checking passed. The offline suite completed with 
 | Simulated facilitator pending with known hash | 503 while awaiting the receipt. A subsequent read-only confirmation returned 200 using that hash and did not call settlement again. |
 | Simulated token logs | Confirmed the exact receipt and rejected changes to nonce, payer, payee, amount and transaction status, including a matching transfer unrelated to the authorization. |
 
-## Real mainnet data, read-only
+### Real mainnet data, read-only
 
 The production report function checked the Celo chain ID and read finalized block [84670696](https://celoscan.io/block/84670696) from the public Forno RPC. This read used no wallet or facilitator credentials and did not go through the paid endpoint.
 

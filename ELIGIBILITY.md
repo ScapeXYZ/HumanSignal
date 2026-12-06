@@ -1,6 +1,6 @@
 # HumanSignal E1 eligibility
 
-**Current status: NO-GO for a mainnet submission claim.** The tagged ERC-8004 registration is verified. Loops PayTo confirmation and live paid report evidence are pending. Self Agent ID 280 was independently checked on the Celo Self registry. The event requires Celo mainnet and a public repo. Its Verified Agent Payments track requires Self Agent ID and x402. Loops requires canonical ERC-8004 registration from the enrolled agent wallet, the issued ERC-8021 code on eligible app-sent transactions and the exact enrolled PayTo for x402 attribution. The published deadline is December 7 at 09:00 GMT (10:00 WAT). [Loops rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://docs.celo.org/build/agents/attribution-tags) · [Celo x402](https://docs.celo.org/build/agents/x402)
+**Current status: E1 mainnet integration probe passed. Final Loops PayTo enrollment is pending.** The tagged ERC-8004 registration and team-controlled x402 settlement are verified. Self Agent ID 280 was independently checked on the Celo Self registry. The event requires Celo mainnet and a public repo. Its Verified Agent Payments track requires Self Agent ID and x402. Loops requires canonical ERC-8004 registration from the enrolled agent wallet, the issued ERC-8021 code on eligible app-sent transactions and the exact enrolled PayTo for x402 attribution. The published deadline is December 7 at 09:00 GMT (10:00 WAT). [Loops rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://docs.celo.org/build/agents/attribution-tags) · [Celo x402](https://docs.celo.org/build/agents/x402)
 
 ## 1. Verified ERC-8004 registration
 
@@ -41,7 +41,24 @@ node --import tsx scripts/e1-register.ts verify $registrationTx
 
 Verification checks the successful receipt, sender, registry, exact calldata, decoded attribution, `Registered` event, current owner and current URI. Save its output and the transaction link. Add the emitted numeric agent ID and `agentRegistry` to `registrations` in the hosted JSON at the same URL. Record the registry ID and evidence in Loops. [Celo registration guide](https://docs.celo.org/build/agents/8004#register-a-service)
 
-## 2. Prove 401 → 402 → 200
+## 2. Verified mainnet integration probe
+
+The team controlled both wallets for this paid Celo snapshot probe. This evidence covers the mainnet integration. It provides no independent customer purchase or completed research campaign evidence.
+
+| Field | Verified result |
+|---|---|
+| Identity | Self Agent ID `280`; canonical HumanSignal ERC-8004 ID `10301` |
+| HTTP sequence | Unsigned `401` with no payment challenge → Self-verified `402` → paid `200` with the snapshot report |
+| Purchase UUID | `e5f0978c-d2cf-482a-a1de-5631aab71e34` |
+| Settlement | [`0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e`](https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e) |
+| Network and block | Celo mainnet `42220`, [block `84680741`](https://celoscan.io/block/84680741) |
+| Payer | `0x6F028ad68C888845B06f70033d7797a186811F77` |
+| PayTo | `0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815`, matching the Loops draft |
+| Amount and token | `0.01 USDC` (`10000` base units) at `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` |
+| Receipt | Independent Celo RPC confirmed success. USDC log `38` emitted `AuthorizationUsed` for the payer and nonce `0xd87e4204072273c89b588a2160fd21d78719da0e26868d315524bec72642cb44`. The adjacent USDC log `39` emitted `Transfer` from that payer to the listed PayTo for `10000` base units. |
+| Self identity verification | The probe invokes Self Agent ID verification for the signed HTTP request before x402. [Request verification, src/service.ts line 74](https://github.com/ScapeXYZ/HumanSignal./blob/ab7c6f606100816ba7ceb6f4cdc0ccb1857f0180/src/service.ts#L74) · [Mainnet Self verifier call, src/seller.ts line 58](https://github.com/ScapeXYZ/HumanSignal./blob/ab7c6f606100816ba7ceb6f4cdc0ccb1857f0180/src/seller.ts#L58) |
+
+### Proof procedure
 
 Register/confirm the exact intended PayTo in the Loops HumanSignal entry and copy it from the dashboard. Set the same `SELLER_PAY_TO` in the deployed seller and buyer environments. The proof compares both addresses and verifies the amount, token and PayTo in the signed-path challenge. Keep the facilitator key server-only. One paid report needs 0.01 mainnet USDC in the Self agent wallet and one facilitator credit. The facilitator pays settlement gas. [Celo facilitator guide](https://docs.celo.org/build/agents/x402#get-started-with-the-celo-facilitator)
 
