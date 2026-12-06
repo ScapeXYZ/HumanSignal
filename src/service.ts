@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { SelfAgentVerifier } from "@selfxyz/agent-sdk"
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http"
-import type { x402ResourceServer } from "@x402/core/server"
+import type { FacilitatorClient, x402ResourceServer } from "@x402/core/server"
 import { SettleError, type PaymentPayload, type SettleResponse } from "@x402/core/types"
 import { isAddress, type Address, type Hex } from "viem"
 import type { openStore, Purchase } from "./store.js"
@@ -15,7 +15,16 @@ export const PRICE = {
 export const MAX_BODY_BYTES = 4096
 export const TOPIC = "celo-network-snapshot"
 const HASH = /^0x[0-9a-f]{64}$/i
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const CAMPAIGN_NONCE_PREFIX = "0x48534d504149474e"
+
+export function campaignPurchaseNonce(resourcePath: string, requestId: string, payer: string, payTo: string): Hex {
+  const digest = createHash("sha256").update(JSON.stringify([
+    "humansignal-campaign-report-v1", NETWORK, PRICE.asset, PRICE.amount,
+    resourcePath, requestId, payer.toLowerCase(), payTo.toLowerCase(),
+  ])).digest("hex")
+  return `${CAMPAIGN_NONCE_PREFIX}${digest.slice(0, 48)}`
+}
 
 export interface TransferEvidence {
   transaction: Hex
@@ -24,19 +33,55 @@ export interface TransferEvidence {
   nonce: Hex
 }
 
-interface ServiceOptions {
-  resourceUrl: string
-  payTo: Address
-  payment: x402ResourceServer
+export interface IdentityOptions {
   store: ReturnType<typeof openStore>
   verifySelf: (input: Parameters<SelfAgentVerifier["verify"]>[0]) =>
     Promise<Pick<Awaited<ReturnType<SelfAgentVerifier["verify"]>>, "valid" | "agentAddress" | "agentId">>
+}
+
+interface ServiceOptions extends IdentityOptions {
+  resourceUrl: string
+  payTo: Address
+  payment: x402ResourceServer
+  campaign?: { id: string; settle: FacilitatorClient["settle"] }
   research: () => Promise<Record<string, unknown>>
   confirm: (evidence: TransferEvidence) => Promise<void>
 }
 
-function json(status: number, body: unknown, headers: Record<string, string> = {}) {
+export function json(status: number, body: unknown, headers: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { "cache-control": "private, no-store", ...headers } })
+}
+
+export async function authenticate(request: Request, options: IdentityOptions, maxBytes = MAX_BODY_BYTES) {
+  const signature = request.headers.get("x-self-agent-signature")
+  const timestamp = request.headers.get("x-self-agent-timestamp")
+  const address = request.headers.get("x-self-agent-address")
+  if (!signature || !timestamp || !/^\d{13}$/.test(timestamp) ||
+      Math.abs(Date.now() - Number(timestamp)) > 300_000 || !address ||
+      !isAddress(address, { strict: false }) || request.headers.has("x-self-agent-keytype")) {
+    return json(401, { error: "self_authentication_required" })
+  }
+  const bytes = await request.arrayBuffer()
+  if (bytes.byteLength > maxBytes) return json(413, { error: "request_too_large" })
+  let body: string
+  try {
+    body = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
+  } catch {
+    return json(401, { error: "invalid_signed_body" })
+  }
+  let identity
+  try {
+    identity = await options.verifySelf({
+      signature, timestamp, method: request.method, url: new URL(request.url).pathname, body,
+    })
+  } catch {
+    return json(503, { error: "self_verification_unavailable" })
+  }
+  const payer = identity.agentAddress.toLowerCase()
+  if (!identity.valid || payer !== address.toLowerCase() || !options.store.recordSignature(signature, timestamp)) {
+    return json(401, { error: "self_authentication_failed" })
+  }
+  return { body, bytes, payer, agentId: identity.agentId }
 }
 
 function readAuthorization(payload: PaymentPayload) {
@@ -49,6 +94,8 @@ function readAuthorization(payload: PaymentPayload) {
 export function createResearchHandler(options: ServiceOptions) {
   const { store, payment } = options
   const payTo = options.payTo.toLowerCase() as Address
+  const campaign = options.campaign?.id
+  const pathname = campaign ? `/campaigns/${campaign}/report` : "/research"
 
   async function deliver(purchase: Purchase) {
     const { id, payer, nonce, report, receipt } = purchase
@@ -74,57 +121,37 @@ export function createResearchHandler(options: ServiceOptions) {
 
   return async (request: Request): Promise<Response> => {
     const requestUrl = new URL(request.url)
-    if (requestUrl.pathname !== "/research" || requestUrl.search) return json(404, { error: "not_found" })
+    if (requestUrl.pathname !== pathname || requestUrl.search) return json(404, { error: "not_found" })
     if (request.method !== "POST") return json(405, { error: "method_not_allowed" }, { allow: "POST" })
 
-    const signature = request.headers.get("x-self-agent-signature")
-    const timestamp = request.headers.get("x-self-agent-timestamp")
-    const address = request.headers.get("x-self-agent-address")
-    if (!signature || !timestamp || !/^\d{13}$/.test(timestamp) ||
-        Math.abs(Date.now() - Number(timestamp)) > 300_000 || !address ||
-        !isAddress(address, { strict: false }) || request.headers.has("x-self-agent-keytype")) {
-      return json(401, { error: "self_authentication_required" })
-    }
-    const bytes = await request.arrayBuffer()
-    if (bytes.byteLength > MAX_BODY_BYTES) return json(413, { error: "request_too_large" })
-    let body: string
-    try {
-      body = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
-    } catch {
-      return json(401, { error: "invalid_signed_body" })
-    }
-    let identity
-    try {
-      identity = await options.verifySelf({
-        signature, timestamp, method: request.method, url: requestUrl.pathname, body,
-      })
-    } catch {
-      return json(503, { error: "self_verification_unavailable" })
-    }
-    const payer = identity.agentAddress.toLowerCase()
-    if (!identity.valid || payer !== address.toLowerCase() || !store.recordSignature(signature, timestamp)) {
-      return json(401, { error: "self_authentication_failed" })
-    }
+    const identity = await authenticate(request, options)
+    if (identity instanceof Response) return identity
+    const { body, bytes, payer } = identity
 
-    let input: { requestId?: unknown; topic?: unknown } | null
+    let input: { requestId?: unknown; topic?: unknown; campaignId?: unknown } | null
     try {
       input = JSON.parse(body)
     } catch {
       return json(400, { error: "invalid_json" })
     }
-    if (typeof input?.requestId !== "string" || !UUID.test(input.requestId) || input.topic !== TOPIC) {
-      return json(400, { error: "invalid_research_request", topic: TOPIC })
+    if (typeof input?.requestId !== "string" || !UUID.test(input.requestId) ||
+        (campaign ? input.campaignId !== campaign : input.topic !== TOPIC)) {
+      return json(400, campaign ? { error: "invalid_research_request" } : { error: "invalid_research_request", topic: TOPIC })
     }
     const id = input.requestId.toLowerCase()
-    const bodyHash = createHash("sha256").update(new Uint8Array(bytes)).digest("hex")
+    const digest = createHash("sha256")
+    if (campaign) digest.update(pathname).update("\0")
+    const bodyHash = digest.update(new Uint8Array(bytes)).digest("hex")
     const existing = store.get(payer, id)
+    if (campaign && existing && existing.bodyHash !== bodyHash) return json(409, { error: "request_id_conflict" })
     const requirements = await payment.buildPaymentRequirements({
       scheme: "exact", network: NETWORK, payTo: existing?.payTo ?? payTo,
       price: PRICE, maxTimeoutSeconds: 300,
     })
     const challenge = async (reason?: string) => {
       const required = await payment.createPaymentRequiredResponse(requirements, {
-        url: options.resourceUrl, description: "HumanSignal integration probe: finalized Celo block snapshot",
+        url: options.resourceUrl, description: campaign ? "HumanSignal research campaign report" :
+          "HumanSignal integration probe: finalized Celo block snapshot",
         mimeType: "application/json",
       }, reason)
       return json(402, required, { "payment-required": encodePaymentRequiredHeader(required) })
@@ -145,6 +172,10 @@ export function createResearchHandler(options: ServiceOptions) {
     const selected = payment.findMatchingRequirements(requirements, payload)
     if (!selected) return challenge("payment_requirements_mismatch")
     if (authorization.payer !== payer) return json(403, { error: "self_payer_mismatch" })
+    if (campaign ? authorization.nonce !== campaignPurchaseNonce(pathname, id, payer, selected.payTo) :
+      authorization.nonce.startsWith(CAMPAIGN_NONCE_PREFIX)) {
+      return json(403, { error: "payment_resource_mismatch" })
+    }
 
     if (existing) {
       if (existing.bodyHash !== bodyHash) return json(409, { error: "request_id_conflict" })
@@ -173,7 +204,9 @@ export function createResearchHandler(options: ServiceOptions) {
 
     let settlement: SettleResponse
     try {
-      settlement = await payment.settlePayment(payload, selected)
+      settlement = options.campaign
+        ? await options.campaign.settle(payload, selected)
+        : await payment.settlePayment(payload, selected)
     } catch (error) {
       if (!(error instanceof SettleError)) {
         store.review(payer, id, "facilitator_settle_exception")

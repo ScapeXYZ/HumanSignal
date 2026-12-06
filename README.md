@@ -1,6 +1,6 @@
 # HumanSignal
 
-The H1 `/research` endpoint is a Celo integration probe. It sells a finalized network snapshot to a Self-verified buyer for 0.01 USDC to exercise identity verification, x402 settlement and onchain receipt confirmation. The report records a block hash, UTC timestamp, transaction count, base fee and gas utilization, with a CeloScan evidence link. Campaign-level human uniqueness is a separate HumanSignal product requirement.
+HumanSignal runs research campaigns with Self-verified participation, campaign-level human uniqueness and paid reports. The H1 `/research` endpoint remains a Celo integration probe. It sells a finalized network snapshot to exercise identity verification, x402 settlement and onchain receipt confirmation.
 
 ## Local checks
 
@@ -13,6 +13,52 @@ npm.cmd test
 ```
 
 Tests label their simulated registry, facilitator, research and settlement evidence. They use ephemeral keys and never submit payments. [Verification record](test/RESULTS.md)
+
+## H2 campaign workflow
+
+Use the seller's existing `X402_API_KEY`, `SELLER_PAY_TO`, `RESEARCH_URL` and durable `DATABASE_PATH` settings. Generate an operator token in the seller terminal and keep it in the seller secret store for subsequent runs. Without this token, the operator endpoints are disabled.
+
+```powershell
+$env:CAMPAIGN_ADMIN_TOKEN = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+npm.cmd run seller
+```
+
+In the operator terminal, load the same token from the secret store into `CAMPAIGN_ADMIN_TOKEN`. The operator creates a draft and opens it. Creation requires an objective, one to twenty distinct questions, a participant target from one to 1,000, and integer USDC amounts in base units. The budget must cover the target times the per-participant reward. This records a budget commitment in SQLite.
+
+```powershell
+$base = 'http://127.0.0.1:3000'
+$operator = @{ Authorization = "Bearer $env:CAMPAIGN_ADMIN_TOKEN" }
+$spec = Read-Host 'Path to your campaign JSON file'
+$campaign = Invoke-RestMethod "$base/campaigns" -Method Post -Headers $operator -ContentType 'application/json' -InFile $spec
+$campaignId = $campaign.id
+Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"open"}'
+```
+
+The campaign JSON uses `objective`, `questions` (an array of strings), `target`, `reward`, and `budget`. For example, for 10 participants at 0.05 USDC each, set `target` to `10`, `reward` to `50000` and `budget` to `500000`. Set the objective and questions for your actual research. Use loopback locally and HTTPS for remote operator and participant traffic.
+
+Share `GET /campaigns/{campaignId}` with participants so they can read the questions. Each participant sets `RESEARCH_URL` to the seller's probe URL and `BUYER_KEY_FILE` to their own protected Self key file. They save their answers as a JSON array of strings in question order, then submit with the command below. Use the same response UUID and answers if the first request needs a retry. Tell participants that reports include verbatim answer text with response references, and ask them to omit identifying information from answers.
+
+```powershell
+$responseId = [guid]::NewGuid().ToString()
+$answersFile = Read-Host 'Path to your answers JSON file'
+npm.cmd run participate -- $campaignId $responseId $answersFile
+```
+
+Once responses are collected, the operator closes the campaign. Closing freezes the response set, makes accrued rewards eligible for later payout, and makes the report available for purchase. The rewards endpoint is operator-only. It exposes response IDs, recipient addresses, amounts and eligibility status. The ledger neither escrows funds nor submits transfers.
+
+```powershell
+Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"closed"}'
+Invoke-RestMethod "$base/campaigns/$campaignId/rewards" -Headers $operator
+```
+
+An approved live report purchase uses the buyer's Self key, the expected seller PayTo, and 0.01 USDC on Celo. The H2 buyer signs a campaign-bound EIP-3009 authorization. Save the purchase UUID and reuse it for follow-up attempts, including a held settlement.
+
+```powershell
+$purchaseId = [guid]::NewGuid().ToString()
+npm.cmd run buyer -- $purchaseId $campaignId
+```
+
+The response contains a deterministic report and the payment receipt after independent chain confirmation. Use [Architecture](ARCHITECTURE.md) for purchase recovery and campaign limitations.
 
 ## Mainnet preparation
 

@@ -2,9 +2,17 @@
 
 The Celo integration probe accepts POST /research with a UUID v4 requestId and the topic celo-network-snapshot. The buyer's identity and payer must be the same secp256k1 address.
 
-## Campaign uniqueness requirement
+## Campaign participation and reports
 
-The probe uses the pinned Self verifier's default one-agent-per-human policy. Campaigns need an atomic uniqueness constraint over the campaign ID and a verified, nonzero Self human nullifier so that two registered agents for the same human resolve to the same participant in that campaign. Require a fresh Self proof and the Self provider check. To admit multiple agents under a campaign policy, resolve the nullifier from the verified agent ID against the trusted registry explicitly. The pinned verifier skips its nullifier lookup when the sybil limit is disabled. Campaign storage and enforcement are pending.
+The probe uses the pinned Self verifier's default one-agent-per-human policy. Campaign routes keep the SDK's fresh-proof, Self-provider and replay checks enabled and disable its global agent-count gate. SDK 0.3.1 only fetches the nullifier when the agent-count gate is enabled. For a verified submission, the server independently calls `getHumanNullifier(agentId)` on the pinned Celo mainnet Self registry using the SDK-verified agent ID and requires a nonzero result. SQLite uniquely indexes the campaign ID and a campaign-scoped hash of the nullifier. Distinct signed agents for the same human contend for the same row within a campaign.
+
+An operator creates an immutable draft, opens it and closes it. The operator authenticates with a server-managed bearer token. Response acceptance checks the lifecycle, participant cap, response ID and unique human key in a SQLite write transaction that also accrues the reward. A retry with the original agent, response ID and normalized answers returns the same reference. Closing makes all accrued rewards eligible in the same transaction. USDC rewards are accounting entries with the verified submitting agent as recipient. Actual funding, disbursement and payout reconciliation are outside H2.
+
+The closed campaign is immutable. Reports group exact trimmed answers in question order and include sorted response IDs for each answer and counts derived only from accepted rows. Reports can disclose submitted text and omit agent addresses and nullifiers. They identify incomplete targets and limitations of self-selected, unverified answer content. The ledger and reports do not establish independent traction or statistical representativeness.
+
+Report purchases use the same purchase reservation, settlement and receipt confirmation flow as the probe. The signed request body carries the campaign ID and purchase UUID. The EIP-3009 authorization nonce is derived from the campaign report path, purchase UUID, payer, PayTo and fixed asset terms with an H2 namespace. The server checks the nonce before facilitator verification, and the probe rejects the H2 namespace. The durable purchase body hash includes the campaign path. Purchase IDs remain unique per payer across campaigns and the probe. The binding is enforced by HumanSignal while USDC verifies its standard EIP-3009 fields onchain.
+
+Campaign reports use the SDK resource server for challenge construction and payment verification. They call the SDK's hosted facilitator client once directly for settlement so a hash-bearing `settlement_pending` is available for receipt confirmation immediately. The resource server's settlement helper can retry the same authorization and discard the first hash if its retry fails. EIP-3009 consumes the payer's nonce onchain at most once. Application retries with a known hash only confirm the receipt. With an unknown outcome, the durable purchase remains held.
 
 ## Middleware order
 

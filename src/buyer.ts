@@ -3,13 +3,17 @@ import { decodePaymentResponseHeader, wrapFetchWithPayment, x402Client } from "@
 import { ExactEvmScheme } from "@x402/evm/exact/client"
 import { isAddress, zeroAddress, type Hex } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
-import { NETWORK, PRICE, TOPIC } from "./service.js"
+import { NETWORK, PRICE, TOPIC, UUID } from "./service.js"
 import { createSignedFetch } from "./signed-fetch.js"
+import { campaignPaymentScheme } from "./campaign-payment.js"
 
-const id = process.argv[2]
-if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+const [, , requestId, suppliedCampaign] = process.argv
+if (!requestId || !UUID.test(requestId)) {
   throw new Error("Supply a UUID v4 request ID and reuse it for retries")
 }
+if (suppliedCampaign && !UUID.test(suppliedCampaign)) throw new Error("Supply a UUID v4 campaign ID")
+const id = requestId.toLowerCase()
+const campaignId = suppliedCampaign?.toLowerCase()
 const url = new URL(process.env.RESEARCH_URL ?? "http://127.0.0.1:3000/research")
 if (url.pathname !== "/research" || url.search || url.hash || url.username || url.password ||
     (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "127.0.0.1"))) {
@@ -23,8 +27,10 @@ if (!keyPath || !expectedPayTo || !isAddress(expectedPayTo) || expectedPayTo ===
 const key = (await readFile(keyPath, "utf8")).trim()
 if (!/^0x[0-9a-f]{64}$/i.test(key)) throw new Error("Invalid buyer key file format")
 const account = privateKeyToAccount(key as Hex)
+if (campaignId) url.pathname = `/campaigns/${campaignId}/report`
 
-const client = new x402Client().register(NETWORK, new ExactEvmScheme(account))
+const scheme = campaignId ? campaignPaymentScheme(account, url.pathname, id) : new ExactEvmScheme(account)
+const client = new x402Client().register(NETWORK, scheme)
 client.registerPolicy((version, requirements) => version === 2 ? requirements.filter((terms) =>
   terms.scheme === "exact" && terms.network === NETWORK && terms.amount === PRICE.amount &&
   terms.asset.toLowerCase() === PRICE.asset.toLowerCase() &&
@@ -37,7 +43,7 @@ client.registerPolicy((version, requirements) => version === 2 ? requirements.fi
 const payFetch = wrapFetchWithPayment(createSignedFetch(key), client)
 const result = await payFetch(url, {
   method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ requestId: id.toLowerCase(), topic: TOPIC }),
+  body: JSON.stringify(campaignId ? { requestId: id, campaignId } : { requestId: id, topic: TOPIC }),
 })
 const header = result.headers.get("payment-response")
 console.log(JSON.stringify({

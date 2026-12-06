@@ -1,11 +1,14 @@
-import { createPublicClient, http, parseAbi, parseEventLogs, type TransactionReceipt } from "viem"
+import { createPublicClient, getAddress, http, parseAbi, parseEventLogs, type TransactionReceipt } from "viem"
 import { celo } from "viem/chains"
+import { NETWORKS } from "@selfxyz/agent-sdk"
 import { PRICE, type TransferEvidence } from "./service.js"
 
 export const paymentEvents = parseAbi([
   "event Transfer(address indexed from, address indexed to, uint256 value)",
   "event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)",
 ])
+const selfNullifierAbi = parseAbi(["function getHumanNullifier(uint256 agentId) view returns (uint256)"])
+const selfRegistry = getAddress(NETWORKS.mainnet.registryAddress)
 
 export function matchesPaymentReceipt(
   receipt: Pick<TransactionReceipt, "status" | "transactionHash" | "logs">,
@@ -38,6 +41,12 @@ export function createCeloEvidence(rpcUrl: string) {
 
   return {
     checkChain,
+    resolveNullifier(agentId: bigint) {
+      return client.readContract({
+        address: selfRegistry,
+        abi: selfNullifierAbi, functionName: "getHumanNullifier", args: [agentId],
+      })
+    },
     async research() {
       const block = await client.getBlock({ blockTag: "finalized" })
       if (!block.hash || block.number === null) throw new Error("Missing finalized block evidence")

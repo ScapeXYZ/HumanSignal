@@ -7,8 +7,10 @@ import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server"
 import { ExactEvmScheme } from "@x402/evm/exact/server"
 import { isAddress, zeroAddress } from "viem"
 import { createCeloEvidence } from "./celo.js"
-import { createResearchHandler, MAX_BODY_BYTES, NETWORK } from "./service.js"
+import { createResearchHandler, json, MAX_BODY_BYTES, NETWORK } from "./service.js"
 import { openStore } from "./store.js"
+import { openCampaigns } from "./campaign.js"
+import { CAMPAIGN_BODY_BYTES, createCampaignHandler } from "./campaign-http.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -40,29 +42,53 @@ const facilitator = new HTTPFacilitatorClient({
 const payment = new x402ResourceServer(facilitator).register(NETWORK, new ExactEvmScheme())
 await payment.initialize()
 const verifier = SelfAgentVerifier.create().network("mainnet").maxAge(300_000).build()
+const campaignVerifier = SelfAgentVerifier.create().network("mainnet").rpc(rpc).maxAge(300_000)
+  .cacheTtl(0).requireSelfProvider(true).replayProtection(true).sybilLimit(0).build()
+const adminToken = process.env.CAMPAIGN_ADMIN_TOKEN
+if (adminToken && !/^[0-9a-f]{64}$/i.test(adminToken)) throw new Error("CAMPAIGN_ADMIN_TOKEN must be 32 random bytes in hex")
 const filename = process.env.DATABASE_PATH ?? "data/humansignal.sqlite"
 mkdirSync(dirname(filename), { recursive: true })
 const database = new DatabaseSync(filename)
-const handle = createResearchHandler({
+const shared = {
   resourceUrl: resourceUrl.href, payTo, payment, store: openStore(database),
+  confirm: evidence.confirm,
+}
+const handleProbe = createResearchHandler({
+  ...shared,
   verifySelf: (input) => verifier.verify(input),
-  research: evidence.research, confirm: evidence.confirm,
+  research: evidence.research,
+})
+const handleCampaign = createCampaignHandler({
+  ...shared,
+  verifySelf: (input) => campaignVerifier.verify(input),
+  resolveNullifier: evidence.resolveNullifier, campaigns: openCampaigns(database), adminToken,
+  // The resource server retries pending settlement and can discard the first known hash.
+  settle: (payload, requirements) => facilitator.settle(payload, requirements),
 })
 
 const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (input, output) => {
-  if (input.url !== "/research" || input.method !== "POST") {
-    const methodMismatch = input.url === "/research"
-    output.writeHead(methodMismatch ? 405 : 404, methodMismatch ? { allow: "POST" } : {})
+  const rawUrl = input.url ?? ""
+  const isProbe = rawUrl === "/research"
+  const isCampaign = rawUrl === "/campaigns" || rawUrl.startsWith("/campaigns/")
+  if (isProbe && input.method !== "POST") {
+    output.writeHead(405, { allow: "POST" })
+    output.end()
+    input.resume()
+    return
+  }
+  if (!isProbe && !isCampaign) {
+    output.writeHead(404)
     output.end()
     input.resume()
     return
   }
   const chunks: Buffer[] = []
   let length = 0
+  const maxBytes = isProbe ? MAX_BODY_BYTES : CAMPAIGN_BODY_BYTES
   try {
     for await (const chunk of input.iterator({ destroyOnReturn: false })) {
       length += chunk.length
-      if (length > MAX_BODY_BYTES) {
+      if (length > maxBytes) {
         output.writeHead(413, { connection: "close" })
         output.end()
         return
@@ -73,10 +99,12 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     for (const [name, value] of Object.entries(input.headers)) {
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value)
     }
-    const request = new Request(resourceUrl, {
-      method: "POST", headers, body: new Uint8Array(Buffer.concat(chunks, length)),
-    })
-    const response = await handle(request)
+    const method = input.method ?? "GET"
+    const url = new URL(rawUrl, resourceUrl)
+    const body = method === "GET" || method === "HEAD" ? undefined : new Uint8Array(Buffer.concat(chunks, length))
+    const request = new Request(url, { method, headers, body })
+    const response = url.origin !== resourceUrl.origin ? json(404, { error: "not_found" }) :
+      await (isProbe ? handleProbe(request) : handleCampaign(request))
     output.writeHead(response.status, Object.fromEntries(response.headers))
     output.end(Buffer.from(await response.arrayBuffer()))
   } catch {
