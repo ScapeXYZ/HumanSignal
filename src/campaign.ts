@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite"
 import { writeTransaction } from "./store.js"
 
 export type CampaignState = "draft" | "open" | "closed"
+export interface CampaignOwner { wallet: string; agentId: string }
 export interface CampaignInput {
   objective: string
   questions: string[]
@@ -51,6 +52,11 @@ export function openCampaigns(db: DatabaseSync) {
       id TEXT NOT NULL, human_key TEXT NOT NULL, agent TEXT NOT NULL, answers TEXT NOT NULL,
       PRIMARY KEY (campaign_id,id), UNIQUE(campaign_id,human_key)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS campaign_owners (
+      campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id),
+      wallet TEXT NOT NULL, agent_id TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS campaigns_by_owner ON campaign_owners(wallet, agent_id);
     CREATE TABLE IF NOT EXISTS campaign_rewards (
       campaign_id TEXT NOT NULL, response_id TEXT NOT NULL, recipient TEXT NOT NULL,
       amount INTEGER NOT NULL CHECK(amount > 0),
@@ -61,11 +67,16 @@ export function openCampaigns(db: DatabaseSync) {
   `)
   const insert = db.prepare("INSERT INTO campaigns VALUES (?,?,?,?,?,?,'draft')")
   const getRow = db.prepare("SELECT * FROM campaigns WHERE id = ?")
-  const overview = db.prepare(`
+  const overviewSql = `
     SELECT c.id, c.objective, c.state, c.target, c.reward, c.budget,
       (SELECT count(*) FROM campaign_responses r WHERE r.campaign_id = c.id) AS responseCount
-    FROM campaigns c ORDER BY c.rowid DESC LIMIT 100
-  `)
+    FROM campaigns c`
+  const overview = db.prepare(overviewSql + " ORDER BY c.rowid DESC LIMIT 100")
+  const ownerOverview = db.prepare(overviewSql + `
+    JOIN campaign_owners o ON o.campaign_id=c.id WHERE o.wallet=? AND o.agent_id=?
+    ORDER BY c.rowid DESC LIMIT 100`)
+  const addOwner = db.prepare("INSERT INTO campaign_owners VALUES (?,?,?)")
+  const owns = db.prepare("SELECT 1 FROM campaign_owners WHERE campaign_id=? AND wallet=? AND agent_id=?")
   const change = db.prepare("UPDATE campaigns SET state = ? WHERE id = ? AND state = ?")
   const activateRewards = db.prepare("UPDATE campaign_rewards SET status = 'eligible' WHERE campaign_id = ?")
   const byHuman = db.prepare("SELECT id, agent, answers FROM campaign_responses WHERE campaign_id = ? AND human_key = ?")
@@ -82,10 +93,16 @@ export function openCampaigns(db: DatabaseSync) {
 
   return {
     get,
-    overview: () => overview.all(),
-    create(input: CampaignInput) {
+    overview: (owner?: CampaignOwner) => owner ? ownerOverview.all(owner.wallet, owner.agentId) : overview.all(),
+    owns: (id: string, owner: CampaignOwner) => Boolean(owns.get(id, owner.wallet, owner.agentId)),
+    create(input: CampaignInput, owner?: CampaignOwner) {
       const id = randomUUID()
-      insert.run(id, input.objective, JSON.stringify(input.questions), input.target, input.reward, input.budget)
+      const save = () => insert.run(id, input.objective, JSON.stringify(input.questions), input.target, input.reward, input.budget)
+      if (owner) writeTransaction(db, () => {
+        save()
+        addOwner.run(id, owner.wallet, owner.agentId)
+      })
+      else save()
       return id
     },
     transition(id: string, to: "closed") {

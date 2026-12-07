@@ -79,6 +79,7 @@ async function disconnect(message) {
 
 function render(account) {
   wallet = account.wallet
+  byId("account-research").href = account.businessOwner ? "/business" : "/#how-it-works"
   byId("account-wallet").textContent = account.wallet
   byId("account-agent").textContent = account.agentId
   const history = byId("account-history")

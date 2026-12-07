@@ -138,7 +138,7 @@
       <p id="account-status" class="notice account-notice" role="status" aria-live="polite">Checking your session…</p>
       <div id="account-content" hidden>
         <nav class="actions account-nav" aria-label="Application">
-          <a href="/">Home</a><a href="/#how-it-works">Research</a><a id="account-feedback" href="/participate">Give feedback</a><a href="#my-rewards">My rewards</a><a href="/report">Reports</a><a href="#my-account">Account</a>
+          <a href="/">Home</a><a id="account-research" href="/#how-it-works">Research</a><a id="account-feedback" href="/participate">Give feedback</a><a href="#my-rewards">My rewards</a><a href="/report">Reports</a><a href="#my-account">Account</a>
         </nav>
         <section id="my-account" class="card form-card account-profile" aria-labelledby="profile-heading">
           <h2 id="profile-heading">Account</h2>
@@ -148,15 +148,16 @@
         </section>
         <section id="my-rewards" class="card form-card side-card account-profile" aria-labelledby="reward-heading">
           <h2 id="reward-heading">My rewards</h2>
-          <p>Rewards stay with the wallet that signed the accepted feedback. Showing up to 100 recent responses.</p>
+          <p>Rewards stay with the wallet that signed the accepted feedback. They become eligible after campaign closure and require operator-approved payout. Showing up to 100 recent responses.</p>
           <div id="account-history"></div>
         </section>
       </div>
     </section>
 
     <section data-page="/workspace" class="app-page" hidden>
-      <div class="page-heading"><h1>Research administration</h1><p>Create a campaign, share its questions, and decide when to close it.</p></div>
+      <div class="page-heading"><h1 id="research-admin-title">Research administration</h1><p>Create a campaign, share its questions, and decide when to close it.</p></div>
       <p id="workspace-status" class="notice" role="status" aria-live="polite">Checking workspace access…</p>
+      <a id="business-account-link" class="button button-primary" href="/account" hidden>Open app</a>
       <form id="login-form" class="card form-card narrow" hidden>
         <h2>Restricted operator access</h2>
         <label for="workspace-password">Operator password</label>
@@ -181,8 +182,10 @@
             <div class="form-columns">
               <div><label for="target">Participant target</label><input id="target" name="target" type="number" min="1" max="1000" step="1" required></div>
               <div><label for="reward">Reward per person (USDC)</label><input id="reward" name="reward" type="text" inputmode="decimal" required></div>
-              <div><label for="budget">Total budget (USDC)</label><input id="budget" name="budget" type="text" inputmode="decimal" required></div>
+              <div><label for="budget">Total budget (USDC)</label><input id="budget" name="budget" type="text" inputmode="decimal" aria-describedby="budget-preview" required></div>
             </div>
+            <output id="budget-preview" for="target reward budget" class="field-note" aria-live="polite">Enter the participant target and reward to calculate the required budget.</output>
+            <p class="field-note">Rewards become eligible after campaign closure. An operator must approve payout.</p>
             <button class="button button-primary" type="submit">Create draft</button>
           </form>
           <aside>

@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto"
 import type { FacilitatorClient } from "@x402/core/server"
-import { parseAnswers, parseCampaign, type openCampaigns } from "./campaign.js"
+import { parseAnswers, parseCampaign, type CampaignOwner, type openCampaigns } from "./campaign.js"
 import { authenticate, createResearchHandler, json, UUID } from "./service.js"
 import type { FundingSnapshot, openRewards } from "./rewards.js"
 
@@ -25,7 +25,7 @@ export function createCampaignHandler(options: CampaignOptions) {
   const url = new URL(options.resourceUrl)
   const route = /^\/campaigns\/([^/]+)(?:\/(state|responses|report|rewards))?$/
 
-  return async (request: Request): Promise<Response> => {
+  return async (request: Request, owner?: CampaignOwner): Promise<Response> => {
     const { pathname, search } = new URL(request.url)
     if (search) return json(404, { error: "not_found" })
     const isAdmin = Boolean(admin && timingSafeEqual(admin, tokenDigest(request.headers.get("authorization") ?? "")))
@@ -33,24 +33,27 @@ export function createCampaignHandler(options: CampaignOptions) {
       if (request.method !== "POST" && request.method !== "GET") {
         return json(405, { error: "method_not_allowed" }, { allow: "GET, POST" })
       }
-      if (!isAdmin) return json(401, { error: "operator_authentication_required" })
-      if (request.method === "GET") return json(200, { campaigns: campaigns.overview() })
+      if (!isAdmin && !owner) return json(401, { error: "operator_authentication_required" })
+      if (request.method === "GET") return json(200, { campaigns: campaigns.overview(owner) })
       const input = parseCampaign(await request.json().catch(() => null))
       if (!input) return json(400, { error: "invalid_campaign" })
-      const id = campaigns.create(input)
+      const id = campaigns.create(input, owner)
       return json(201, campaigns.get(id), { location: `/campaigns/${id}` })
     }
 
     const match = route.exec(pathname)
     if (!match || !UUID.test(match[1]) || match[1] !== match[1].toLowerCase()) return json(404, { error: "not_found" })
     const [, id, action] = match
+    if (owner && ((action && action !== "state") || !campaigns.owns(id, owner))) {
+      return json(404, { error: "not_found" })
+    }
     const method = action === undefined || action === "rewards" ? "GET" : "POST"
     if (request.method !== method) return json(405, { error: "method_not_allowed" }, { allow: method })
-    if ((action === "state" || action === "rewards") && !isAdmin) {
+    if ((action === "state" || action === "rewards") && !isAdmin && !owner) {
       return json(401, { error: "operator_authentication_required" })
     }
     const campaign = campaigns.get(id)
-    if (!campaign || (campaign.state === "draft" && !isAdmin)) return json(404, { error: "not_found" })
+    if (!campaign || (campaign.state === "draft" && !isAdmin && !owner)) return json(404, { error: "not_found" })
     switch (action) {
       case undefined:
         return json(200, campaign)

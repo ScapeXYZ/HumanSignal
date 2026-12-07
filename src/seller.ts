@@ -15,6 +15,7 @@ import { createRewardChain } from "./reward-chain.js"
 import { openRewards } from "./rewards.js"
 import { createWebHandler, createWebReceiptVerifier, isWebPath, WEB_CONTROL_BODY_BYTES } from "./web.js"
 import { createAccountHandler } from "./account.js"
+import { businessOwnerPolicy, createBusinessHandler } from "./business.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -78,12 +79,18 @@ const handleCampaign = createCampaignHandler({
   // The resource server retries pending settlement and can discard the first known hash.
   settle: (payload, requirements) => facilitator.settle(payload, requirements),
 })
+const businessOwner = businessOwnerPolicy(process.env.BUSINESS_OWNER_IDENTITIES)
+const account = createAccountHandler({
+  origin: resourceUrl.origin, store: shared.store, verifySelf: verifyCampaignSelf,
+  eligible: evidence.eligibleAccount, history: rewards.accountHistory, businessOwner,
+})
 const handleWeb = createWebHandler({
   origin: resourceUrl.origin, operatorToken: adminToken, password: process.env.WEB_OPERATOR_PASSWORD,
   campaign: handleCampaign, verifyReceipt: createWebReceiptVerifier(shared.store, evidence.confirm),
-  account: createAccountHandler({
+  account,
+  business: createBusinessHandler({
     origin: resourceUrl.origin, store: shared.store, verifySelf: verifyCampaignSelf,
-    eligible: evidence.eligibleAccount, history: rewards.accountHistory,
+    account: account.sessionFor, owner: businessOwner, campaign: handleCampaign,
   }),
 })
 

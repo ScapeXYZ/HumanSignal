@@ -145,6 +145,8 @@ Self and wallet keys stay with their owners. Operator, facilitator and reward cr
 
 Account sessions last one hour and are memory-only. The server rechecks Self eligibility before returning wallet-scoped history. Account access does not authorize campaign administration or report purchases. Reward references stay bound to the wallet that signed the accepted response. Only a finalized settlement already recorded by the payout verifier appears as Paid.
 
+Business owners can manage their own campaigns after the platform approves the exact wallet and Self Agent ID pair. Campaign changes require fresh wallet authorization. Platform administration remains separate. Automatic payouts require an approved spending policy and isolated signer; the worker is disabled in production. [Business operations and payout worker](BUSINESS_OPERATIONS.md)
+
 A paid report is released after matching payment evidence. Uncertain settlements are held for reconciliation. Live reward transfers and report anchors require separate approval. [Architecture and recovery](ARCHITECTURE.md) · [Report integrity protocol](REPORT_INTEGRITY.md)
 
 ## License

@@ -18,6 +18,7 @@ import { celo } from "viem/chains"
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { openCampaigns, parseCampaign, parseAnswers } from "../src/campaign.js"
 import { createCampaignHandler } from "../src/campaign-http.js"
+import { createBusinessHandler } from "../src/business.js"
 import { campaignPaymentScheme } from "../src/campaign-payment.js"
 import { createCeloEvidence } from "../src/celo.js"
 import { createSignedFetch } from "../src/signed-fetch.js"
@@ -72,7 +73,7 @@ test("campaign atomically distinguishes humans, isolates campaigns and freezes r
   assert.ok(rewards.ledger(first).every((reward) => reward.status === "eligible"))
   const history = rewards.accountHistory("0xa")
   assert.deepEqual(history.map((row) => ({ ...row })),
-    [{ campaignId: first, responseId: id, objective: "Test", amount: 50, status: "Approved", transaction: null }])
+    [{ campaignId: first, responseId: id, objective: "Test", amount: 50, status: "Eligible", transaction: null }])
   assert.equal(rewards.accountHistory("0xb").length, 1)
   assert.equal(rewards.accountHistory("0xb")[0].campaignId, second)
   db.close()
@@ -183,12 +184,33 @@ async function fixture(t: TestContext, file = ":memory:") {
     async rewardFunding() { return { ...rewardFunding, balance: rewardBalance } },
     settle: facilitator.settle,
   })
+  const owners = new Set([0, 1])
+  const business = createBusinessHandler({
+    ...common, origin: base, campaign: app,
+    async account(request) {
+      const index = Number(request.headers.get("cookie")?.replace("fixture=", "") ?? "-1")
+      return accounts[index] ? {
+        wallet: accounts[index].address.toLowerCase() as Address, agentId: String(index + 1),
+      } : undefined
+    },
+    owner: (wallet, agentId) => accounts.some((account, index) =>
+      account.address.toLowerCase() === wallet && String(index + 1) === agentId && owners.has(index)),
+  })
   const probe = createResearchHandler({ ...common, async research() { return { probe: true } } })
+  let lastBusinessWrite: Request | undefined
   const send = (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init)
-    return new URL(request.url).pathname === "/research" ? probe(request) : app(request)
+    const path = new URL(request.url).pathname
+    if (path.startsWith("/ui/business/") && request.method === "POST") lastBusinessWrite = request.clone()
+    return path === "/research" ? probe(request) : path.startsWith("/ui/business/") ? business(request) : app(request)
   }
   const sign = keys.map((key) => createSignedFetch(key, send))
+  function manage(index: number, path: string, data?: unknown, signer = index) {
+    const headers = { origin: base, cookie: `fixture=${index}` }
+    if (data === undefined) return send(base + "/ui/business" + path, { headers })
+    return sign[signer](base + "/ui/business" + path, { method: "POST", headers,
+      body: JSON.stringify({ origin: base, chainId: 42220, data }) })
+  }
   function admin(path: string, data?: unknown, credential: string = token) {
     return send(`${base}${path}`, {
       method: data ? "POST" : "GET", headers: { authorization: `Bearer ${credential}` },
@@ -224,7 +246,8 @@ async function fixture(t: TestContext, file = ":memory:") {
       buy: () => wrapFetchWithPayment(sign[0], client)(url, { method: "POST", body }),
     }
   }
-  return { admin, send, sign, create, submit, report, calls, campaigns, rewards, accounts,
+  return { admin, send, sign, create, submit, report, calls, campaigns, rewards, accounts, manage, owners,
+    replayBusinessWrite: () => business(lastBusinessWrite!.clone()),
     browserRegistry: createPublicClient({ chain: celo, transport: http(rpcUrl) }),
     rewardBalance(value: bigint) { rewardBalance = value },
     settlement(value: typeof settlement) { settlement = value },
@@ -232,6 +255,28 @@ async function fixture(t: TestContext, file = ":memory:") {
     registryAvailable(value: boolean) { registryAvailable = value },
   }
 }
+
+test("business operations require an approved role, fresh signature and campaign ownership", async (t) => {
+  const f = await fixture(t)
+  const path = "/campaigns"
+  assert.equal((await f.manage(2, path)).status, 403)
+  assert.equal((await f.manage(0, path, input, 1)).status, 403)
+  const created = await f.manage(0, path, input)
+  assert.equal(created.status, 201)
+  assert.equal((await f.replayBusinessWrite()).status, 401)
+  const { id } = await created.json()
+  assert.equal((await f.manage(1, `${path}/${id}`)).status, 404)
+  assert.equal((await f.manage(1, `${path}/${id}/state`, { state: "open" })).status, 404)
+  assert.equal((await f.manage(0, `${path}/${await f.create()}`)).status, 404)
+  assert.equal((await f.manage(0, `${path}/${id}/state`, { state: "open" })).status, 200)
+  assert.equal((await f.manage(1, `${path}/${id}`)).status, 404)
+  assert.equal((await f.manage(0, `${path}/${id}/report`)).status, 404)
+  assert.deepEqual((await (await f.manage(1, path)).json()).campaigns, [])
+  f.owners.delete(0)
+  assert.equal((await f.manage(0, `${path}/${id}`)).status, 403)
+  f.owners.add(0)
+  assert.equal((await f.manage(0, `${path}/${id}/state`, { state: "closed" })).status, 200)
+})
 
 test("campaign overview returns real progress and budgets to operators only", async (t) => {
   const f = await fixture(t)
@@ -253,6 +298,24 @@ test("campaign overview returns real progress and budgets to operators only", as
   assert.equal(active.responseCount, 1)
   assert.equal((await f.admin(`/campaigns/${id}/state`, { state: "closed" })).status, 200)
   assert.equal((await read())[0].state, "closed")
+})
+
+test("browser wallet reuses the account already authorized for the site", async () => {
+  const account = privateKeyToAccount(generatePrivateKey())
+  const methods: string[] = []
+  let authorized = true
+  const wallet = {
+    async request({ method }: { method: string }) {
+      methods.push(method)
+      return method === "eth_accounts" && !authorized ? [] : [account.address]
+    },
+  }
+  assert.equal(await connectAgent(wallet), account.address)
+  assert.deepEqual(methods, ["eth_accounts"])
+  methods.length = 0
+  authorized = false
+  assert.equal(await connectAgent(wallet), account.address)
+  assert.deepEqual(methods, ["eth_accounts", "eth_requestAccounts"])
 })
 
 test("browser wallet creates the same locally signed Self QR handoff as the pinned SDK", async (t) => {

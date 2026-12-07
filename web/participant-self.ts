@@ -30,7 +30,9 @@ export async function connectAgent(provider: WalletProvider | undefined) {
   if (typeof provider?.request !== "function") {
     throw new Error("Open this page in a browser with a wallet, then try again.")
   }
-  const accounts = await provider.request({ method: "eth_requestAccounts" })
+  const authorized = await provider.request({ method: "eth_accounts" }).catch(() => undefined)
+  const accounts = Array.isArray(authorized) && authorized.length
+    ? authorized : await provider.request({ method: "eth_requestAccounts" })
   if (!Array.isArray(accounts) || typeof accounts[0] !== "string") throw new Error("Select your agent account in your wallet.")
   return getAddress(accounts[0])
 }

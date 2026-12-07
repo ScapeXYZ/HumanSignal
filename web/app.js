@@ -4,7 +4,8 @@ const hash = /^0x[0-9a-f]{64}$/i
 const byId = (id) => document.getElementById(id)
 const visible = (id, show = true) => { byId(id).hidden = !show }
 const currentPage = window.location.pathname
-const knownPage = [...document.querySelectorAll("[data-page]")].find((page) => page.dataset.page === currentPage)
+const knownPage = [...document.querySelectorAll("[data-page]")].find((page) =>
+  page.dataset.page === (currentPage === "/business" ? "/workspace" : currentPage))
 
 for (const page of document.querySelectorAll("[data-page]")) page.hidden = page !== knownPage
 for (const link of document.querySelectorAll("[data-nav]")) {
@@ -151,15 +152,61 @@ function link(id, path, campaign) {
   visible(id)
 }
 
-function setupWorkspace() {
+function setupWorkspace(business = false) {
   let selected
   let listVersion = 0
+  let businessAccount
+  const campaignRoot = business ? "/ui/business/campaigns" : "/ui/operator/campaigns"
+  async function writeCampaign(path, data) {
+    if (!business) return api(path, { method: "POST", data })
+    const wallet = window.ethereum
+    const accounts = await wallet?.request({ method: "eth_accounts" })
+    if (typeof accounts?.[0] !== "string" || accounts[0].toLowerCase() !== businessAccount?.wallet) {
+      throw new Error("Use the same wallet you verified with Self, then try again.")
+    }
+    const { signedResponse } = await import("/assets/participant-self.js")
+    const request = await signedResponse(wallet, accounts[0], path, JSON.stringify({
+      origin: location.origin, chainId: 42220, data,
+    }))
+    const response = await fetch(path, { ...request, signal: AbortSignal.timeout(20_000) })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(messages[result.error] ?? "The campaign change was not authorized.")
+    return result
+  }
+  function showBudget() {
+    const count = byId("target").valueAsNumber
+    const output = byId("budget-preview")
+    let required
+    try {
+      if (Number.isInteger(count) && count >= 1 && count <= 1000) {
+        required = BigInt(count) * BigInt(usdcAtomic(byId("reward").value))
+      }
+    } catch {}
+    if (required === undefined) {
+      output.textContent = "Enter the participant target and reward to calculate the required budget."
+      return
+    }
+    let allocation
+    try {
+      allocation = BigInt(usdcAtomic(byId("budget").value))
+    } catch {}
+    const need = `Required budget: ${usdc(required)}.`
+    if (allocation === undefined) {
+      output.textContent = need + " Enter a total budget to see the amount left unallocated."
+      return
+    }
+    output.textContent = allocation < required
+      ? `${need} Budget shortfall: ${usdc(required - allocation)}.`
+      : `${need} Unallocated in this budget: ${usdc(allocation - required)}.`
+  }
+  const campaignForm = byId("create-campaign")
+  campaignForm.addEventListener("input", showBudget)
   async function refreshCampaigns() {
     const version = ++listVersion
     const list = byId("campaign-list")
     notice("campaign-list-status", "Loading campaigns…")
     try {
-      const { campaigns } = await api("/ui/operator/campaigns")
+      const { campaigns } = await api(campaignRoot)
       if (version !== listVersion) return
       list.replaceChildren()
       notice("campaign-list-status", campaigns.length === 0 ? "No campaigns yet. Start with a draft." :
@@ -194,6 +241,7 @@ function setupWorkspace() {
     if (state.signedIn) void refreshCampaigns()
   }
   function showCampaign(campaign) {
+    if (business && !businessAccount) return
     selected = campaign
     byId("operator-campaign-id").value = campaign.id
     summary("operator-summary", campaign, true)
@@ -206,7 +254,42 @@ function setupWorkspace() {
     if (campaign.state === "open") link("participant-share", "/participate", campaign.id)
     if (campaign.state === "closed") link("report-share", "/report", campaign.id)
   }
-  api("/ui/session").then(showSession).catch((error) => notice("workspace-status", error.message, "error"))
+  if (business) {
+    byId("research-admin-title").textContent = "Your research"
+    document.title = "Your research — HumanSignal"
+    api("/ui/account").then(async (account) => {
+      if (window.ethereum?.request) {
+        const accounts = await window.ethereum.request({ method: "eth_accounts" })
+        if (accounts?.[0]?.toLowerCase() !== account.wallet) {
+          await api("/ui/account", { method: "DELETE" })
+          throw new Error("Wallet changed")
+        }
+      }
+      businessAccount = account
+      if (account.businessOwner) showSession({ enabled: true, signedIn: true })
+      else notice("workspace-status", "This account has no business access.")
+      visible("business-account-link", !account.businessOwner)
+    }).catch(() => {
+      notice("workspace-status", "Open app and verify with Self to check your business access.")
+      visible("business-account-link")
+    })
+    const lockBusiness = () => {
+      if (!businessAccount) return
+      businessAccount = undefined
+      selected = undefined
+      listVersion++
+      visible("workspace-content", false)
+      campaignForm.reset()
+      showBudget()
+      byId("campaign-list").replaceChildren()
+      byId("operator-summary").replaceChildren()
+      visible("business-account-link")
+      notice("workspace-status", "Your wallet changed. Open app to continue.")
+      void api("/ui/account", { method: "DELETE" }).catch(() => {})
+    }
+    window.ethereum?.on?.("accountsChanged", lockBusiness)
+    window.ethereum?.on?.("disconnect", lockBusiness)
+  } else api("/ui/session").then(showSession).catch((error) => notice("workspace-status", error.message, "error"))
   formAction("login-form", "workspace-status", "Signing in…", async (values) => {
     byId("login-form").reset()
     showSession(await api("/ui/session", { method: "POST", data: { password: values.get("password") } }))
@@ -215,17 +298,21 @@ function setupWorkspace() {
   byId("logout").addEventListener("click", async () => {
     loading(byId("logout"), true)
     try {
-      await api("/ui/session", { method: "DELETE" })
+      await api(business ? "/ui/account" : "/ui/session", { method: "DELETE" })
       listVersion++
       byId("campaign-list").replaceChildren()
       selected = undefined
-      byId("create-campaign").reset()
+      campaignForm.reset()
+      showBudget()
       byId("operator-campaign-search").reset()
       byId("operator-summary").replaceChildren()
       visible("operator-selection", false)
       visible("operator-empty")
-      showSession({ enabled: true, signedIn: false })
-      byId("workspace-password").focus()
+      if (business) location.assign("/account")
+      else {
+        showSession({ enabled: true, signedIn: false })
+        byId("workspace-password").focus()
+      }
     } catch (error) {
       notice("workspace-status", error.message, "error")
     } finally {
@@ -237,16 +324,16 @@ function setupWorkspace() {
     if (questions.length < 1 || questions.length > 20 || questions.some((question) => question.length > 500)) {
       throw new Error("Enter 1 to 20 questions, each up to 500 characters.")
     }
-    const campaign = await api("/ui/operator/campaigns", { method: "POST", data: {
+    const campaign = await writeCampaign(campaignRoot, {
       objective: String(values.get("objective")).trim(), questions, target: Number(values.get("target")),
       reward: usdcAtomic(values.get("reward")), budget: usdcAtomic(values.get("budget")),
-    } })
+    })
     showCampaign(campaign)
     void refreshCampaigns()
     notice("workspace-status", "Draft created. Save the campaign ID to find it later.", "success")
   })
   formAction("operator-campaign-search", "workspace-status", "Looking up the campaign…", async (values) => {
-    const campaign = await api("/ui/operator/campaigns/" + campaignId(values.get("campaign")))
+    const campaign = await api(campaignRoot + "/" + campaignId(values.get("campaign")))
     showCampaign(campaign)
     notice("workspace-status", "Campaign found.", "success")
   })
@@ -258,7 +345,7 @@ function setupWorkspace() {
       loading(button, true)
       notice("workspace-status", state === "open" ? "Checking reward funds and opening…" : "Closing the campaign…")
       try {
-        const updated = await api(`/ui/operator/campaigns/${target}/state`, { method: "POST", data: { state } })
+        const updated = await writeCampaign(`${campaignRoot}/${target}/state`, { state })
         if (selected?.id === target) showCampaign(updated)
         void refreshCampaigns()
         notice("workspace-status", state === "open" ? "Campaign opened. Share the participant link." :
@@ -655,6 +742,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 }
 
 if (currentPage === "/workspace") setupWorkspace()
+if (currentPage === "/business") setupWorkspace(true)
 if (currentPage === "/participate") setupParticipant()
 if (currentPage === "/report") setupBuyer()
 if (currentPage === "/account") void import("/assets/account.js")

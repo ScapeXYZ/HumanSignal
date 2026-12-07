@@ -4,7 +4,7 @@ import { isAddress, isHash, type Address, type Hash } from "viem"
 import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./service.js"
 import type { openStore } from "./store.js"
 
-const pages = new Set(["/", "/account", "/workspace", "/participate", "/report", "/proof"])
+const pages = new Set(["/", "/account", "/business", "/workspace", "/participate", "/report", "/proof"])
 const assets = new Map([
   ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/assets/account.js", ["account.js", "text/javascript; charset=utf-8"]],
@@ -41,6 +41,7 @@ interface WebOptions {
   campaign: (request: Request) => Promise<Response>
   verifyReceipt: (receipt: PublicReceipt) => Promise<boolean>
   account?: (request: Request) => Promise<Response>
+  business?: (request: Request) => Promise<Response>
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest()
@@ -72,6 +73,9 @@ export function createWebHandler(options: WebOptions) {
 
     if (pathname === "/ui/account" || pathname.startsWith("/ui/account/")) {
       return options.account ? options.account(request) : json(404, { error: "not_found" })
+    }
+    if (pathname.startsWith("/ui/business/")) {
+      return options.business ? options.business(request) : json(404, { error: "not_found" })
     }
     if (url.search) return json(404, { error: "not_found" })
     const mutates = request.method !== "GET"

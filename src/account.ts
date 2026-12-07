@@ -6,6 +6,7 @@ interface AccountOptions extends IdentityOptions {
   origin: string
   eligible: (wallet: Address, agentId: string) => Promise<boolean>
   history: (wallet: Address) => unknown[]
+  businessOwner?: (wallet: Address, agentId: string) => boolean
   now?: () => number
 }
 
@@ -26,37 +27,47 @@ export function createAccountHandler(options: AccountOptions) {
     for (const [key, value] of entries) if (value.expiresAt <= now()) remove(key)
   }
 
-  return async (request: Request) => {
+  function cookie(request: Request) {
+    return request.headers.get("cookie")?.split(";").map((part) => part.trim())
+      .find((part) => part.startsWith(name + "="))?.slice(name.length + 1) ?? ""
+  }
+
+  async function sessionFor(request: Request) {
+    const token = cookie(request)
+    const session = sessions.get(token)
+    if (!session || session.expiresAt <= now()) {
+      sessions.delete(token)
+      return
+    }
+    try {
+      if (!await options.eligible(session.wallet, session.agentId)) {
+        sessions.delete(token)
+        return
+      }
+    } catch {
+      return json(503, { error: "account_verification_unavailable" })
+    }
+    if (sessions.get(token) === session && session.expiresAt > now()) return session
+  }
+
+  const handle = async (request: Request) => {
     const url = new URL(request.url)
     if (url.origin !== origin || url.search) return json(404, { error: "not_found" })
     const action = url.pathname
     if (request.method !== "GET" && request.headers.get("origin") !== origin) {
       return json(403, { error: "origin_required" })
     }
-    const token = request.headers.get("cookie")?.split(";").map((part) => part.trim())
-      .find((part) => part.startsWith(name + "="))?.slice(name.length + 1) ?? ""
+    const token = cookie(request)
     if (action === base && request.method === "DELETE") {
       sessions.delete(token)
       return json(200, { authenticated: false }, { "set-cookie": `${name}=; Max-Age=0; ${flags}` })
     }
     if (action === base && request.method === "GET") {
-      const session = sessions.get(token)
-      if (!session || session.expiresAt <= now()) {
-        sessions.delete(token)
-        return json(401, { error: "account_verification_required" })
-      }
-      try {
-        if (!await options.eligible(session.wallet, session.agentId)) {
-          sessions.delete(token)
-          return json(401, { error: "account_verification_required" })
-        }
-        if (sessions.get(token) !== session || session.expiresAt <= now()) {
-          return json(401, { error: "account_verification_required" })
-        }
-        return json(200, { ...session, history: options.history(session.wallet) })
-      } catch {
-        return json(503, { error: "account_verification_unavailable" })
-      }
+      const session = await sessionFor(request)
+      if (session instanceof Response) return session
+      if (!session) return json(401, { error: "account_verification_required" })
+      return json(200, { ...session, history: options.history(session.wallet),
+        businessOwner: options.businessOwner?.(session.wallet, session.agentId) ?? false })
     }
     if (action === base + "/challenge" && request.method === "POST") {
       const input = await request.json().catch(() => null) as { wallet?: unknown } | null
@@ -95,4 +106,5 @@ export function createAccountHandler(options: AccountOptions) {
     }
     return json(404, { error: "not_found" })
   }
+  return Object.assign(handle, { sessionFor })
 }

@@ -66,8 +66,8 @@ export function openRewards(db: DatabaseSync) {
   const accountHistory = db.prepare(`
     SELECT r.campaign_id AS campaignId, r.response_id AS responseId, c.objective, r.amount,
       CASE WHEN p.state='paid' AND p.paid_block IS NOT NULL THEN 'Paid'
-        WHEN p.state IN ('held','failed') THEN 'Under review'
-        WHEN r.status='eligible' THEN 'Approved' ELSE 'Pending' END AS status,
+        WHEN p.state IS NOT NULL THEN 'Under review'
+        WHEN r.status='eligible' THEN 'Eligible' ELSE 'Pending' END AS status,
       CASE WHEN p.state='paid' AND p.paid_block IS NOT NULL THEN p.tx_hash END AS "transaction"
     FROM campaign_rewards r JOIN campaigns c ON c.id=r.campaign_id
     JOIN campaign_responses a ON a.campaign_id=r.campaign_id AND a.id=r.response_id
@@ -94,8 +94,16 @@ export function openRewards(db: DatabaseSync) {
   function get(campaignId: string, responseId: string) {
     return single.get(campaignId, responseId) as unknown as Reward | undefined
   }
+  function reservedFunding(snapshot: FundingSnapshot) {
+    return commitments.all(snapshot.wallet.toLowerCase(), snapshot.wallet.toLowerCase(), snapshot.block)
+      .reduce((total, row) => total + BigInt(String(row.amount)), 0n)
+  }
   return {
     get,
+    fundingCovers(snapshot: FundingSnapshot) {
+      const last = latestFunding.get(snapshot.wallet.toLowerCase())?.block
+      return (last == null || snapshot.block >= BigInt(String(last))) && snapshot.balance >= reservedFunding(snapshot)
+    },
     accountHistory(wallet: Address) {
       return accountHistory.all(wallet.toLowerCase(), wallet.toLowerCase())
     },
@@ -109,18 +117,18 @@ export function openRewards(db: DatabaseSync) {
         const wallet = snapshot.wallet.toLowerCase()
         const last = latestFunding.get(wallet)?.block
         if (last != null && snapshot.block < BigInt(String(last))) return "stale_reward_funding"
-        const reserved = commitments.all(wallet, wallet, snapshot.block)
-          .reduce((total, row) => total + BigInt(String(row.amount)), BigInt(String(campaign.budget)))
+        const reserved = BigInt(String(campaign.budget)) + reservedFunding(snapshot)
         if (snapshot.balance < reserved) return "insufficient_reward_funds"
         fund.run(campaignId, wallet, snapshot.block)
         open.run(campaignId)
         return "opened"
       })
     },
-    reserve(reward: Reward, nonce: number) {
+    reserve(reward: Reward, nonce: number, guard?: (fresh: Reward) => boolean) {
       return writeTransaction(db, () => {
         const fresh = get(reward.campaignId, reward.responseId)
-        if (!fresh || fresh.campaignState !== "closed" || fresh.status !== "eligible" || !fresh.wallet) return false
+        if (!fresh || fresh.campaignState !== "closed" || fresh.status !== "eligible" || !fresh.wallet ||
+            (guard && !guard(fresh))) return false
         return claim.run(fresh.campaignId, fresh.responseId, fresh.wallet, nonce).changes === 1
       })
     },
@@ -155,9 +163,9 @@ export async function reconcileReward(
 
 export async function submitReward(
   store: ReturnType<typeof openRewards>, reward: Reward, nonce: number,
-  sign: () => Promise<{ raw: Hex; hash: Hash }>, broadcast: (raw: Hex) => Promise<Hash>,
+  sign: () => Promise<{ raw: Hex; hash: Hash }>, broadcast: (raw: Hex) => Promise<Hash>, guard?: (fresh: Reward) => boolean,
 ) {
-  if (!store.reserve(reward, nonce)) throw new Error("Reward unavailable, already reserved, or reward wallet has an unresolved payout")
+  if (!store.reserve(reward, nonce, guard)) throw new Error("Reward unavailable, already reserved, or reward wallet has an unresolved payout")
   try {
     const { raw, hash } = await sign()
     if (!store.recordSigned(reward, hash)) throw new Error("Reservation changed")
