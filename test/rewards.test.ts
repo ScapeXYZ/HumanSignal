@@ -6,7 +6,9 @@ import { mkdtempSync, rmSync, rmdirSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { fromDataSuffix } from "@celo/attribution-tags"
-import { encodeAbiParameters, encodeEventTopics, parseAbi, type TransactionReceipt } from "viem"
+import { encodeAbiParameters, encodeEventTopics, parseAbi, serializeTransaction, type TransactionReceipt } from "viem"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
+import { validateSignedReward, rewardWireTransaction, unsignedReward } from "../src/reward-signing.js"
 import { openCampaigns } from "../src/campaign.js"
 import { matchesRewardReceipt, rewardCalldata, REWARD_ATTRIBUTION } from "../src/reward-chain.js"
 import { openRewards, reconcileReward, submitReward } from "../src/rewards.js"
@@ -206,5 +208,29 @@ test("verified reward receipt requires exact tagged calldata, token, nonce, succ
     assert.equal(matchesRewardReceipt(reward, tx, { ...success, logs: [{ ...log, data: encodeAbiParameters([{ type: "uint256" }], [99_999n]) }] }), false)
   } finally {
     db.close()
+  }
+})
+
+
+test("external reward signing binds the sender, exact transfer, nonce and approved fees", async () => {
+  const account = privateKeyToAccount(generatePrivateKey())
+  const wrong = privateKeyToAccount(generatePrivateKey())
+  const reward = { recipient, amount: 100_000 } as const
+  const request = { type: "eip1559", chainId: 42220, to: PRICE.asset, value: 0n,
+    nonce: 0, gas: 50_000n, maxFeePerGas: 2n, maxPriorityFeePerGas: 1n,
+    data: rewardCalldata(reward) } as const
+  const cap = 100_000n
+  const plan = serializeTransaction(request)
+  const raw = rewardWireTransaction(await account.signTransaction(request))
+  assert.equal((await validateSignedReward(raw, plan, account.address, reward, cap)).raw, raw)
+  assert.throws(() => unsignedReward(plan, reward, cap - 1n))
+  await assert.rejects(validateSignedReward(
+    rewardWireTransaction(await wrong.signTransaction(request)), plan, account.address, reward, cap,
+  ))
+  for (const mutation of [{ nonce: 1 }, { chainId: 1 }, { to: account.address }, { value: 1n },
+    { gas: 50_001n }, { maxPriorityFeePerGas: 2n }, { data: rewardCalldata({ recipient: wallet, amount: 100_000 }) },
+    { data: rewardCalldata({ recipient, amount: 1 }) }, { data: "0x" as const }]) {
+    const altered = rewardWireTransaction(await account.signTransaction({ ...request, ...mutation }))
+    await assert.rejects(validateSignedReward(altered, plan, account.address, reward, cap))
   }
 })
