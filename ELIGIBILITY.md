@@ -1,5 +1,7 @@
 # HumanSignal E1 eligibility
 
+Use the [copy-ready Loops submission and screenshot checklist](docs/SUBMISSION.md) for the current entry. The [production business release evidence](test/RESULTS.md#business-operations-release) records the team-controlled off-chain Self login. The registration and settlement receipts below document separate mainnet integration events.
+
 **Current status: E1 mainnet integration probe passed. Final Loops PayTo enrollment is pending.** The tagged ERC-8004 registration and team-controlled x402 settlement are verified. Self Agent ID 280 was independently checked on the Celo Self registry. The event requires Celo mainnet and a public repo. Its Verified Agent Payments track requires Self Agent ID and x402. Loops requires canonical ERC-8004 registration from the enrolled agent wallet, the issued ERC-8021 code on eligible app-sent transactions and the exact enrolled PayTo for x402 attribution. The published deadline is December 7 at 09:00 GMT (10:00 WAT). [Loops rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://docs.celo.org/build/agents/attribution-tags) · [Celo x402](https://docs.celo.org/build/agents/x402)
 
 ## 1. Verified ERC-8004 registration

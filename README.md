@@ -2,7 +2,9 @@
 
 **Real people. Real insights. Verifiable participation.**
 
-Teams need to know whether feedback came from distinct people before they act on it. HumanSignal helps businesses, brands, Web3 projects, and digital and AI product teams collect one accepted response per verified person per campaign. Buyers, including autonomous agents using the signed client, can trace report findings to accepted responses. Self verifies eligibility and wallet control. Answer accuracy requires separate evidence.
+Teams need to know whether feedback came from distinct people before they act on it. HumanSignal is a general-purpose platform for verified feedback and research. It is designed for traditional businesses and services, restaurants, retailers and e-commerce brands, SaaS and fintech products, Web3 apps and exchanges, and AI products and autonomous research agents.
+
+HumanSignal accepts one response per verified human per campaign, even if the same person controls multiple agents. That person can participate in another campaign. Self verifies eligibility and wallet control. Truthfulness and independence require separate evidence.
 
 ## Live application and how to test
 
@@ -48,11 +50,11 @@ For an explicitly approved paid report test, use at least **0.01 Celo mainnet US
 
 ## Product screenshots
 
-Captured from the live production app in fresh browser sessions. Account shows the entry screen before the user requests verification. Participate and Reports show their public entry screens before a campaign is loaded.
+The Home, Account, Participate, and Proof screenshots show the current production business release. Account shows the team wallet’s empty reward history. Participate shows the public invitation entry before a campaign is loaded. The Reports screenshot shows the public lookup flow.
 
 | | |
 | --- | --- |
-| [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![HumanSignal account entry](docs/screenshots/account.webp)](docs/screenshots/account.webp) **Open app.** Verification starts only after the user requests it. |
+| [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![HumanSignal verified account](docs/screenshots/account.webp)](docs/screenshots/account.webp) **Account.** Team-controlled Self Agent ID 280 and its empty reward history. |
 | [![Participant interface](docs/screenshots/participate.webp)](docs/screenshots/participate.webp) **Participate.** Open an invitation to reach the wallet and Self verification steps. | [![Report interface](docs/screenshots/report.webp)](docs/screenshots/report.webp) **Reports.** Closed-campaign lookup and local report verification. |
 
 [Mobile account entry](docs/screenshots/account-mobile.webp)
@@ -63,9 +65,9 @@ Captured from the live production app in fresh browser sessions. Account shows t
 
 ## Core workflow
 
-1. **Create.** An operator opens [Research administration](https://humansignal.isholadigital.tech/workspace), unlocks it with their own credentials and creates a draft with an objective, questions, target, reward and budget.
+1. **Create.** An approved business owner uses [Your research](https://humansignal.isholadigital.tech/business), or the platform operator uses [Research administration](https://humansignal.isholadigital.tech/workspace). Set an objective, meaningful text questions, a participant target, a fixed USDC reward per accepted response, and a total USDC budget. For example, 10 participants at 0.20 USDC each require 2 USDC. This is illustrative.
 2. **Open and collect.** Opening checks and reserves finalized USDC reward funding. The operator shares the campaign invitation. Participants open it in a browser with a wallet and connect their account. A new Self user opens the official QR or phone link, completes verification in the Self app and returns to the invitation.
-3. **Verify once per human.** After verification, participants answer the questions and sign the feedback in their wallet. Their key stays in their wallet and no terminal is needed. The seller verifies the signed request and uses a campaign-scoped human identifier to reject a second response from the same person.
+3. **Verify once per human.** Participants type answers in a simple browser form and sign the feedback with their verified Self Agent ID wallet. The seller checks the signature and uses a campaign-scoped human identifier to reject a second response. Campaigns support text questions and answers. Rating scales, multiple-choice schemas, and AI-generated recommendations remain unimplemented.
 4. **Close and report.** Closing freezes the accepted responses. The report groups answers by exact text and includes counts, response references and limitations.
 5. **Purchase.** An eligible buyer loads the closed campaign. After approval to spend, the buyer uses their own Self agent and Celo mainnet USDC to purchase the report for 0.01 USDC.
 6. **Check evidence.** The seller checks the onchain payment before releasing the report. The buyer can open their saved JSON in Reports and verify the receipt reference.
@@ -133,10 +135,10 @@ For a local seller, use [.env.example](.env.example) to configure your own crede
 
 ## Current implementation and pilot status
 
-- **Live:** public production UI and the unpaid Self/x402 integration probe.
+- **Live:** production business release [`8edd3ff`](https://github.com/ScapeXYZ/HumanSignal./commit/8edd3fffe1c4f8df7c1fc6410b6848381fb8bdb6), including an off-chain login by the team-controlled Self Agent ID 280, its empty wallet-scoped reward history, and the unpaid production Self/x402 integration probe.
 - **Mainnet integration demonstrated:** earlier team-controlled snapshot payment and tagged ERC-8004 registration.
 - **H5.2 and H5.3:** browser Self onboarding and feedback are deployed. A genuine phone registration and a live participant response are pending. [Verification record](test/RESULTS.md#browser-participant-release-h52-and-h53)
-- **Implemented and tested:** campaign creation, funding checks, human uniqueness, response collection, report purchases, reward settlement safeguards and report integrity verification.
+- **Implemented and tested:** business authorization, cross-business isolation and revocation, plus campaign funding, human uniqueness, report purchases, reward safeguards, and report integrity. Production has no enrolled business owners. The protected operator fallback remains in place. The automatic payout worker passed fixture tests and remains disabled. [Production and test evidence](test/RESULTS.md#business-operations-release)
 - **Deferred until after submission:** independent participant testing, the one-person usability pilot, and live research execution. Independent purchases, rewards, and report anchoring remain unverified. Final Loops PayTo enrollment is unconfirmed. [Submission brief](docs/SUBMISSION.md)
 
 ## Security and privacy

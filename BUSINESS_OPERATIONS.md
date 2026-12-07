@@ -1,5 +1,11 @@
 # HumanSignal business operations
 
+Production release [`8edd3ff`](https://github.com/ScapeXYZ/HumanSignal./commit/8edd3fffe1c4f8df7c1fc6410b6848381fb8bdb6) accepted a real off-chain login from the team-controlled Self Agent ID 280. Its wallet-scoped reward history was empty, and both business and operator access were denied. Business authorization, cross-business isolation, and revocation passed regression tests. Production has no enrolled business owners, automatic payout remains disabled, and independent customer use and participant reward payments remain unverified. [Verification record](test/RESULTS.md#business-operations-release)
+
+## Campaign configuration
+
+An authorized owner sets the research objective, text questions, participant target, fixed USDC reward per accepted response, and total USDC budget. For example, 10 participants at 0.20 USDC each require 2 USDC. This example is illustrative. Participants answer in the browser and sign with their Self Agent ID wallet. One verified human can have one accepted response per campaign regardless of how many agents they control, and can participate in separate campaigns. Self checks identity eligibility and wallet control. Answer truthfulness and independence require separate evidence. Reports group text answers and show supporting response references. Native ratings, multiple-choice fields and AI recommendations remain unimplemented.
+
 ## Owner access
 
 Research administration uses a separate role. The protected seller setting `BUSINESS_OWNER_IDENTITIES` is empty by default. Each approved entry is a comma-separated pair in the form `Celo-wallet:Self-Agent-ID`. Before adding one, verify wallet control, the current Self registry match and the person's authority to act for the business. Apply the change through the protected seller configuration and restart. Removing a pair and restarting revokes access and expires the process's sessions. Existing campaigns have no business ownership assigned; an approved business can only manage campaigns it creates through its own account. The protected platform operator retains existing access.
