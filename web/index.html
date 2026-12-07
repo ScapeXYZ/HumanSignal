@@ -477,24 +477,36 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
     <noscript><p class="notice">Enable JavaScript to use campaign, report, and proof pages.</p></noscript>
   </main>
   <footer class="site-footer">
-    <div class="shell footer-inner">
+    <div class="footer-shell">
       <div class="footer-identity">
         <a class="brand" href="/" aria-label="HumanSignal home"><span class="brand-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-4 4 8 2-4h6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span>HumanSignal</a>
         <p>Real people. Real insights. Verifiable participation.</p>
       </div>
-      <nav aria-label="Product links">
-        <h2>Product</h2>
-        <a href="/">Home</a><a href="/demo">Open demo</a><a href="/account">Open app</a><a href="/participate">Participate</a><a href="/report">Reports</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a>
-      </nav>
-      <nav aria-label="Evidence and resources">
-        <h2>Evidence and resources</h2>
-        <a href="/proof">Public verification evidence</a>
-        <a href="https://github.com/ScapeXYZ/HumanSignal.">Source on GitHub</a>
-        <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/SOURCES.md">Developer documentation</a>
-        <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/docs/SUBMISSION.md">Judge evidence</a>
-      </nav>
+      <div class="footer-links">
+        <nav aria-label="Product links">
+          <h2>Product</h2>
+          <a href="/">Home</a>
+          <a href="/demo">Open demo</a>
+          <a href="/account">Open app</a>
+          <a href="/business">Research</a>
+        </nav>
+        <nav aria-label="Explore links">
+          <h2>Explore</h2>
+          <a href="/participate">Participate</a>
+          <a href="/report">Reports</a>
+          <a href="/#how-it-works">How it works</a>
+          <a href="/#faq">FAQ</a>
+        </nav>
+        <nav aria-label="Resource links">
+          <h2>Resources</h2>
+          <a href="/proof">Verification evidence</a>
+          <a href="https://github.com/ScapeXYZ/HumanSignal.">GitHub</a>
+          <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/SOURCES.md">Documentation</a>
+          <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/docs/SUBMISSION.md">Judge evidence</a>
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>&copy; 2026 HumanSignal</span><a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/LICENSE">MIT License</a></div>
     </div>
-    <div class="shell footer-bottom"><span>© 2026 HumanSignal</span><a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/LICENSE">MIT License</a></div>
   </footer>
   <div class="toast" id="copy-status" role="status" aria-live="polite" hidden></div>
 </body>

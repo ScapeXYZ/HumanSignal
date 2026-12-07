@@ -225,15 +225,18 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .demo-checks [data-result="Fail"] { color: #762f1f; background: #f8e9e3; }
 .demo-checks [data-result="Unavailable"] { color: #65502a; background: var(--sand); }
 .site-footer { background: #073d30; color: #e3f7ee; }
-.footer-inner { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; padding-block: 2rem; }
+.footer-shell { width: min(calc(100% - 2 * clamp(1rem, 4vw, 4rem)), 1360px); margin-inline: auto; }
+.footer-identity, .footer-links { padding-block: clamp(2rem, 4vw, 3.5rem); }
 .site-footer .brand { color: white; }
 .site-footer .brand-icon { background: #d1fae5; color: #065f46; }
-.footer-identity p { color: #bde2d3; font-size: .9rem; margin-top: .65rem; }
-.footer-inner nav { display: grid; justify-items: start; align-content: start; gap: .2rem; }
-.footer-inner h2 { font-size: .93rem; color: white; margin-bottom: .35rem; letter-spacing: 0; }
-.footer-inner nav a, .footer-bottom a { color: #e3f7ee; text-underline-offset: .2em; font-size: .88rem; }
-.footer-inner nav a { min-height: 26px; }
-.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; border-top: 1px solid #397162; padding-block: .85rem; font-size: .88rem; }
+.footer-identity p { color: #bde2d3; font-size: .9rem; margin-top: .75rem; }
+.footer-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; border-top: 1px solid #397162; }
+.footer-links nav { display: grid; justify-items: start; align-content: start; gap: .875rem; }
+.footer-links h2 { font-size: .95rem; color: white; letter-spacing: 0; }
+.site-footer a { text-decoration: none; }
+.footer-links a, .footer-bottom a { color: #e3f7ee; font-size: .9rem; }
+.site-footer a:hover, .site-footer a:focus-visible { text-decoration: underline; text-underline-offset: .25em; }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; border-top: 1px solid #397162; padding-block: clamp(1.25rem, 3.5vw, 3rem); font-size: .88rem; }
 .site-footer :focus-visible { outline-color: #d1fae5; }
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 4; max-width: calc(100% - 2rem); border: 1px solid var(--line); padding: .65rem .8rem; border-radius: 7px; background: var(--card); }
 
@@ -262,8 +265,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .journey-steps, .audience-grid, .use-case-section, .trust-section, .faq-section { grid-template-columns: 1fr; }
   .audience-grid article { padding-inline: 0; }
   .audience-grid article + article { border-inline-start: 0; padding-inline-start: 0; padding-top: .8rem; border-top: 1px solid var(--line); }
-  .footer-inner { grid-template-columns: 1fr; gap: 1.5rem; }
-  .footer-inner nav a { min-height: 32px; }
+  .footer-links { grid-template-columns: minmax(0, 1fr); }
   .journey-steps li { display: grid; grid-template-columns: auto 1fr; gap: .15rem .65rem; }
   .journey-steps .tile-icon { grid-row: span 2; }
   .journey-steps h3 { margin: 0; }
