@@ -359,7 +359,11 @@ function setupWorkspace(business = false) {
       }
       businessAccount = account
       if (account.businessOwner) showSession({ enabled: true, signedIn: true })
-      else notice("workspace-status", "This account has no business access.")
+      else {
+        notice("workspace-status", "The platform operator must approve your business before you can create a campaign.")
+        byId("business-account-link").textContent = "Request business access"
+        byId("business-account-link").href = "/account#business-access-panel"
+      }
       visible("business-account-link", !account.businessOwner)
     }).catch(() => {
       notice("workspace-status", "Open app and verify with Self to check your business access.")

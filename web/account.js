@@ -123,15 +123,24 @@ function render(account) {
   byId("account-agent").textContent = account.agentId
   const history = byId("account-history")
   history.replaceChildren()
-  if (!account.history.length) history.textContent = "No accepted responses for this wallet yet."
+  if (!account.history.length) {
+    const empty = document.createElement("p")
+    empty.className = "notice"
+    empty.textContent = "No accepted responses for this wallet yet."
+    history.append(empty)
+  }
   for (const entry of account.history) {
     const row = document.createElement("article")
     row.className = "account-reward"
     const title = document.createElement("h3")
     title.textContent = entry.objective
     const details = document.createElement("p")
-    details.textContent = `${entry.status} · ${entry.amount / 1_000_000} USDC · Response ${entry.responseId}`
-    row.append(title, details)
+    details.className = "field-note"
+    details.textContent = `Response ${entry.responseId}`
+    const reward = document.createElement("p")
+    reward.className = "account-reward-value"
+    reward.textContent = `${entry.status} · ${entry.amount / 1_000_000} USDC`
+    row.append(title, details, reward)
     if (entry.status === "Paid" && /^0x[0-9a-f]{64}$/i.test(entry.transaction ?? "")) {
       const link = document.createElement("a")
       link.href = "https://celoscan.io/tx/" + entry.transaction
@@ -147,6 +156,10 @@ function render(account) {
   show("account-entry", false)
   show("account-content", true)
   document.body.classList.add("account-signed-in")
+  if (location.hash === "#business-access-panel") {
+    accessPanel.open = true
+    accessPanel.scrollIntoView({ block: "nearest" })
+  }
   status("")
   clearTimeout(refresh)
   refresh = setTimeout(() => loadAccount(attempt), Math.max(0, account.expiresAt - Date.now()))

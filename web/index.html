@@ -139,12 +139,14 @@
       <p id="account-status" class="notice account-notice" role="status" aria-live="polite">Checking your session…</p>
       <p id="account-reload" class="account-notice"><a href="">Reload account page</a></p>
       <div id="account-content" hidden>
+        <div class="page-heading"><h1>Your account</h1><p>Manage your verified identity, participation and research access.</p></div>
         <nav class="actions account-nav" aria-label="Application">
           <a href="/">Home</a><a id="account-research" href="/#how-it-works">Research</a><a id="account-feedback" href="/participate">Give feedback</a><a href="#my-rewards">My rewards</a><a href="/report">Reports</a><a href="#my-account">Account</a>
         </nav>
+        <div class="account-grid">
         <section id="my-account" class="card form-card account-profile" aria-labelledby="profile-heading">
-          <h2 id="profile-heading">Account</h2>
-          <p>Verified with Self · Agent <strong id="account-agent"></strong></p>
+          <h2 id="profile-heading">Verified identity</h2>
+          <p><span class="state" data-state="closed">Verified with Self</span> · Agent <strong id="account-agent"></strong></p>
           <p><strong>Wallet</strong> <code id="account-wallet"></code></p>
           <div class="actions"><button class="button button-outline" type="button" data-copy="account-wallet">Copy wallet address</button><button id="account-logout" class="button button-outline" type="button">Log out</button></div>
         </section>
@@ -170,11 +172,12 @@
             <div><button class="button button-primary" type="submit">Send access request</button></div>
           </form>
         </details>
-        <section id="my-rewards" class="card form-card side-card account-profile" aria-labelledby="reward-heading">
-          <h2 id="reward-heading">My rewards</h2>
-          <p>Rewards stay with the wallet that signed the accepted feedback. They become eligible after campaign closure and require operator-approved payout. Showing up to 100 recent responses.</p>
+        <section id="my-rewards" class="card form-card account-profile" aria-labelledby="reward-heading">
+          <h2 id="reward-heading">Participation and rewards</h2>
+          <p class="field-note">See accepted responses for this wallet. Rewards become eligible after campaign closure and require operator approval.</p>
           <div id="account-history"></div>
         </section>
+        </div>
       </div>
     </section>
 
@@ -189,10 +192,12 @@
         <button class="button button-primary" type="submit">Unlock administration</button>
       </form>
       <div id="workspace-content" hidden>
-        <div class="workspace-actions actions"><a class="button button-primary" href="#create-campaign">New campaign</a><button class="button button-outline" id="logout" type="button">Sign out</button></div>
-        <section class="campaign-overview" aria-labelledby="campaign-overview-title">
-          <h2 id="campaign-overview-title">Your campaigns</h2>
-          <p id="campaign-list-status" class="field-note" role="status"></p>
+        <section class="card form-card campaign-overview" aria-labelledby="campaign-overview-title">
+          <div class="panel-heading">
+            <h2 id="campaign-overview-title">Your campaigns</h2>
+            <div class="actions"><a class="button button-primary" href="#create-campaign">Create campaign</a><button class="button button-outline" id="logout" type="button">Sign out</button></div>
+          </div>
+          <p id="campaign-list-status" class="notice" role="status"></p>
           <div id="campaign-list"></div>
         </section>
         <details id="operator-business-review" class="card form-card campaign-overview" hidden>
@@ -245,7 +250,10 @@
       <div class="page-heading"><h1>Share your feedback</h1><p>Open your invitation, verify with Self and send your answer.</p></div>
       <div class="two-up">
         <div>
-          <p id="participant-status" class="notice" role="status" aria-live="polite">Open the invitation your research organizer sent you.</p>
+          <div class="card form-card invitation-card">
+            <h2>Your campaign invitation</h2>
+            <p id="participant-status" class="notice" role="status" aria-live="polite">Open the invitation your research organizer sent you.</p>
+          </div>
           <details id="participant-lookup" class="card form-card">
             <summary>Enter a campaign ID instead</summary>
           <form class="form-card" id="participant-search">
@@ -281,7 +289,7 @@
             <button class="button button-primary" type="submit">Sign and send feedback</button>
           </form>
         </div>
-        <aside class="card sidebar">
+        <aside class="card sidebar guidance-card">
           <h2>How Self works</h2>
           <p>Self checks that a real person is behind your account. If you are new to Self Agent ID, follow the QR or mobile link and complete the document check in the Self app. HumanSignal receives no passport information.</p>
           <p>Use a browser with a wallet. On a phone, open the invitation in your wallet's browser.</p>
@@ -316,7 +324,8 @@
         </div>
         <div>
           <details class="card form-card">
-            <summary>View a purchased report</summary>
+            <summary>Open a purchased report</summary>
+            <p>Use the report file saved by your buyer client.</p>
             <label for="report-file">Buyer output JSON file</label>
             <input id="report-file" type="file" accept=".json,application/json">
             <p class="field-note">The report stays in this tab. Only the receipt reference is sent for checking.</p>
@@ -347,7 +356,7 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
       <div class="page-heading"><h1>Proof center</h1><p>Check the receipts and see which workflows still need a live test.</p></div>
       <div class="proof-list">
         <article class="card proof-card">
-          <span class="state" data-state="closed">Mainnet verified</span>
+          <span class="state" data-state="closed">Verified Celo mainnet</span>
           <h2>Team-controlled Celo integration</h2>
           <p>On Celo, a request without Self authentication received <code>401</code>. A verified request received <code>402</code>. The team paid 0.01 USDC and received <code>200</code> with the Celo snapshot.</p>
           <div class="actions">
@@ -363,7 +372,7 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
           <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/test/RESULTS.md">Test evidence <span aria-hidden="true">↗</span></a>
         </article>
         <article class="card proof-card">
-          <span class="state" data-state="pending">Pending</span>
+          <span class="state" data-state="pending">Pending real-world validation</span>
           <h2>Make HumanSignal easier to use</h2>
           <p>The approved plan is one usability question for one consenting tester, with a 0.10 USDC reward. Tester confirmation, phone verification and a live response are pending.</p>
           <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/ELIGIBILITY.md">Evidence and eligibility notes <span aria-hidden="true">↗</span></a>
