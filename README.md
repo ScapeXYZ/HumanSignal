@@ -10,13 +10,22 @@ Small businesses struggle to tell whether ten pieces of feedback came from ten c
 
 **Start here for free.** Open the public pages in a private window. Workspace requires an operator sign-in. Participate and Reports take campaign IDs, which an operator shares after opening or closing a campaign. Public proof is available without an account.
 
+### Join a campaign in your browser
+
+1. Open the operator’s invitation in a browser with a wallet. On a phone, use your wallet’s built-in browser. Use the wallet you want associated with your response and any reward.
+2. Connect your wallet on Celo mainnet (chain ID `42220`). If your wallet already has a fresh Self Agent ID, HumanSignal checks it automatically.
+3. If prompted, select **Prepare Self verification** and sign the registration message in your wallet. On mobile, select **Open Self**. On desktop, scan the QR with your phone. Complete the identity check in the official Self app, return to HumanSignal, and wait for the verified state. You need the Self app and a [supported identity document](https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/) for new verification.
+4. Answer the question, review what you are about to share, then sign and submit using your wallet. Save the accepted response reference. HumanSignal never asks for your wallet key or identity document.
+
+A live campaign invitation is needed to submit feedback. The browser handoff was checked with an isolated fixture and disposable wallet. A real participant’s phone verification and submitted response are pending. [Release verification](test/RESULTS.md#browser-participant-release-h52-and-h53)
+
 **Run the unpaid production check.** Install Git and Node.js 24+ with npm. The first request needs no wallet or account and should return HTTP `401` with no `payment-required` header (PowerShell):
 
 ```powershell
 curl.exe -i -X POST -H 'Content-Type: application/json' --data '{}' https://humansignal.isholadigital.tech/research
 ```
 
-To test the signed request, use your own existing, fresh **Self Agent ID on Celo mainnet (chain ID 42220)** and a secp256k1 agent key that you control. If you need to onboard, use a linked agent, a supported identity document and the Self mobile app. Complete the proof in Self and export the agent key to a restricted file outside this repository. [Pinned onboarding commands](SOURCES.md#self-agent-id-onboarding) · [Supported documents](https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/)
+To test the signed **buyer probe**, use your own existing, fresh **Self Agent ID on Celo mainnet (chain ID 42220)** and a secp256k1 agent key that you control. Use a separately managed CLI agent and keep its key in a restricted file outside this repository. Browser participants can use the flow above without exporting a wallet key. [CLI onboarding and verification](SOURCES.md#self-agent-id-onboarding)
 
 ```powershell
 git clone https://github.com/ScapeXYZ/HumanSignal..git humansignal
@@ -39,12 +48,12 @@ For an explicitly approved paid report test, use at least **0.01 Celo mainnet US
 
 ## Product screenshots
 
-Captured from the live production app in a fresh browser session. The workspace screenshot shows the public sign-in screen. The Participate screenshot predates browser wallet onboarding. Reports shows the campaign lookup screen.
+Captured from the live production app in fresh browser sessions. Workspace shows public sign-in. Participate and Reports show their public entry screens before a campaign is loaded.
 
 | | |
 | --- | --- |
 | [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![Operator workspace sign-in](docs/screenshots/workspace.webp)](docs/screenshots/workspace.webp) **Workspace.** Operator sign-in before any campaign data is displayed. |
-| [![Participant interface](docs/screenshots/participate.webp)](docs/screenshots/participate.webp) **Participate.** Campaign lookup and instructions for signing locally. | [![Report interface](docs/screenshots/report.webp)](docs/screenshots/report.webp) **Reports.** Closed-campaign lookup and local report verification. |
+| [![Participant interface](docs/screenshots/participate.webp)](docs/screenshots/participate.webp) **Participate.** Open an invitation to reach the wallet and Self verification steps. | [![Report interface](docs/screenshots/report.webp)](docs/screenshots/report.webp) **Reports.** Closed-campaign lookup and local report verification. |
 
 [![Public proof page](docs/screenshots/proof.webp)](docs/screenshots/proof.webp)
 

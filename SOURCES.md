@@ -4,6 +4,8 @@ The [production app](https://humansignal.isholadigital.tech/) uses Node.js 24+ a
 
 ## Self Agent ID onboarding
 
+Participants should start with the [browser wallet and Self QR guide](README.md#join-a-campaign-in-your-browser). The CLI below is for the buyer probe and optional technical participation.
+
 Use a fresh, linked secp256k1 agent on Celo mainnet `42220`. If you have a verified agent you control, use its protected key and public Agent ID. Otherwise you need a supported identity document, the Self mobile app, and a human wallet address for linked mode. The CLI generates the agent key locally. Complete the QR proof in the Self app and wait for the mainnet registry to show the registration. [Self CLI source for 0.3.1](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/cli.ts) · [Self onboarding](https://docs.self.xyz/docs/agent-id/cli/) · [Supported documents](https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/)
 
 In PowerShell, use an owner-restricted directory outside the repository. Run the following only for an authorized new registration. Capture the public Agent ID and agent address from status. The export option writes a sensitive file. Keep it private and omit this step from recordings.
