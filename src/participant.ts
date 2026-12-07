@@ -17,8 +17,9 @@ if (base.username || base.password ||
 }
 const source = await readFile(answersFile, "utf8")
 const answers: unknown = JSON.parse(source.replace(/^\uFEFF/, ""))
-if (!Array.isArray(answers) || !answers.every((answer) => typeof answer === "string")) {
-  throw new Error("The answers file must contain a JSON array of strings in question order")
+if (!Array.isArray(answers) || !answers.every((answer) => typeof answer === "string" ||
+    (typeof answer === "number" && Number.isInteger(answer) && answer >= 1 && answer <= 5))) {
+  throw new Error("The answers file must contain written answers followed by integer ratings (1 to 5), in question order")
 }
 const url = new URL(`/campaigns/${campaignId.toLowerCase()}/responses`, base)
 const result = await createSignedFetch(key)(url, {

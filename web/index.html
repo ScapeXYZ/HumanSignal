@@ -278,9 +278,25 @@
             <h2><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM12 8v8m-4-4h8"/></svg>New campaign</h2>
             <label for="objective">What do you want to learn?</label>
             <textarea id="objective" name="objective" rows="3" maxlength="1000" required></textarea>
-            <label for="questions">Questions</label>
+            <label for="questions">Written questions</label>
             <textarea id="questions" name="questions" rows="5" aria-describedby="question-guide" required></textarea>
-            <p class="field-note" id="question-guide">Write one question per line, up to 20.</p>
+            <p class="field-note" id="question-guide">Write exactly three questions, one per line.</p>
+            <label for="rating-questions">Five-star rating questions</label>
+            <textarea id="rating-questions" name="ratings" rows="3" aria-describedby="rating-guide" required></textarea>
+            <p class="field-note" id="rating-guide">Write exactly three questions, one per line.</p>
+            <details class="listing-options">
+              <summary>Public discovery settings</summary>
+              <label class="listing-choice"><input type="checkbox" name="publish"> List this campaign publicly</label>
+              <div id="listing-fields" hidden>
+                <p class="field-note">The listing appears after opening unless you choose to announce it first.</p>
+                <label class="listing-choice"><input type="checkbox" name="announceUpcoming"> Announce publicly as Upcoming when this draft is saved</label>
+                <label for="listing-title">Campaign title</label><input id="listing-title" name="title" maxlength="120">
+                <label for="listing-business">Business name</label><input id="listing-business" name="business" maxlength="100">
+                <label for="listing-business-category">Business category</label><input id="listing-business-category" name="businessCategory" maxlength="80">
+                <label for="listing-project-category">Project category</label><input id="listing-project-category" name="projectCategory" maxlength="80">
+                <label for="listing-location">Location (optional)</label><input id="listing-location" name="location" maxlength="100">
+              </div>
+            </details>
             <div class="form-columns">
               <div><label for="target">Participant target</label><input id="target" name="target" type="number" min="1" max="1000" step="1" required></div>
               <div><label for="reward">Reward per person (USDC)</label><input id="reward" name="reward" type="text" inputmode="decimal" required></div>
@@ -314,12 +330,24 @@
     </section>
 
     <section data-page="/participate" class="app-page participant-entry" hidden>
-      <div class="page-heading"><h1>Share your feedback</h1><p>Open your invitation, verify with Self and send your answer.</p></div>
+      <div class="page-heading"><h1>Find a research campaign</h1><p>Explore public studies or open an invitation from your organizer.</p></div>
+      <section id="campaign-discovery" aria-labelledby="discovery-heading">
+        <h2 id="discovery-heading"><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg> Discover campaigns</h2>
+        <div class="card form-card discovery-filters" id="discovery-filters">
+          <div><label for="discovery-search">Search campaigns</label><input type="search" id="discovery-search" placeholder="Business, campaign or objective"></div>
+          <div><label for="discovery-status">Status</label><select id="discovery-status"><option value="">All</option><option value="open">Active</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></div>
+          <div><label for="discovery-businessCategory">Business category</label><select id="discovery-businessCategory"><option value="">All categories</option></select></div>
+          <div><label for="discovery-projectCategory">Project category</label><select id="discovery-projectCategory"><option value="">All categories</option></select></div>
+          <div id="discovery-location-field" hidden><label for="discovery-location">Location</label><select id="discovery-location"><option value="">All locations</option></select></div>
+        </div>
+        <p id="discovery-notice" class="notice" role="status">Loading public campaigns...</p>
+        <div id="discovery-results" class="discovery-results"></div>
+      </section>
       <div class="two-up">
         <div>
-          <div class="card form-card invitation-card">
+          <div class="card form-card invitation-card" id="participant-invitation" hidden>
             <h2>Your campaign invitation</h2>
-            <p id="participant-status" class="notice" role="status" aria-live="polite">Open the invitation your research organizer sent you.</p>
+            <p id="participant-status" class="notice" role="status" aria-live="polite"></p>
           </div>
           <details id="participant-lookup" class="card form-card">
             <summary>Enter a campaign ID instead</summary>

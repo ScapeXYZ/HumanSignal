@@ -154,7 +154,7 @@ function summary(id, campaign, includeQuestions = false) {
   target.replaceChildren(state, objective, list)
   if (includeQuestions) {
     const questions = element("ol", undefined, "question-list")
-    for (const question of campaign.questions) questions.append(element("li", question))
+    for (const question of [...campaign.questions, ...(campaign.ratingQuestions ?? [])]) questions.append(element("li", question))
     target.append(questions)
   }
 }
@@ -425,13 +425,33 @@ function setupWorkspace(business = false) {
       loading(byId("logout"), false)
     }
   })
-  formAction("create-campaign", "workspace-status", "Creating the campaign draft…", async (values) => {
-    const questions = String(values.get("questions")).split(/\r?\n/).map((question) => question.trim()).filter(Boolean)
-    if (questions.length < 1 || questions.length > 20 || questions.some((question) => question.length > 500)) {
-      throw new Error("Enter 1 to 20 questions, each up to 500 characters.")
+  const publish = campaignForm.elements.publish
+  const updateListing = () => {
+    visible("listing-fields", publish.checked)
+    for (const input of byId("listing-fields").querySelectorAll("input")) {
+      input.required = publish.checked && input.type !== "checkbox" && input.name !== "location"
     }
+  }
+  publish.addEventListener("change", updateListing)
+  campaignForm.addEventListener("reset", () => queueMicrotask(updateListing))
+  updateListing()
+  formAction("create-campaign", "workspace-status", "Creating the campaign draft…", async (values) => {
+    const prompts = (field) => String(values.get(field)).split(/\r?\n/).map((question) => question.trim()).filter(Boolean)
+    const questions = prompts("questions")
+    const ratingQuestions = prompts("ratings")
+    if (questions.length !== 3 || ratingQuestions.length !== 3 ||
+        new Set([...questions, ...ratingQuestions]).size !== 6 ||
+        [...questions, ...ratingQuestions].some((question) => question.length > 500)) {
+      throw new Error("Enter three different written questions and three different rating questions, up to 500 characters each.")
+    }
+    const listing = values.has("publish") ? Object.fromEntries(
+      ["title", "business", "businessCategory", "projectCategory", "location"]
+        .map((field) => [field, String(values.get(field)).trim()]).filter(([, value]) => value)
+    ) : undefined
+    if (listing && values.has("announceUpcoming")) listing.announceUpcoming = true
     const campaign = await writeCampaign(campaignRoot, {
-      objective: String(values.get("objective")).trim(), questions, target: Number(values.get("target")),
+      objective: String(values.get("objective")).trim(), questions, ratingQuestions, listing,
+      target: Number(values.get("target")),
       reward: usdcAtomic(values.get("reward")), budget: usdcAtomic(values.get("budget")),
     })
     showCampaign(campaign)
@@ -484,7 +504,58 @@ function downloadJson(value, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1_000)
 }
 
+async function showDiscovery() {
+  const discovery = byId("campaign-discovery")
+  if (new URLSearchParams(location.search).has("campaign")) {
+    discovery.hidden = true
+    return
+  }
+  const fields = ["businessCategory", "projectCategory", "location"]
+  const control = (name) => byId("discovery-" + name)
+  try {
+    const { campaigns } = await api("/campaigns/discover")
+    for (const field of fields) {
+      const entries = [...new Set(campaigns.map(({ listing }) => listing[field]).filter(Boolean))].sort()
+      for (const value of entries) control(field).add(new Option(value, value))
+    }
+    visible("discovery-location-field", control("location").options.length > 1)
+    const render = () => {
+      const term = control("search").value.trim().toLowerCase()
+      const state = control("status").value
+      const filtered = campaigns.filter(({ listing, objective, state: current }) =>
+        (!state || state === current) && fields.every((field) => !control(field).value ||
+          control(field).value === listing[field]) &&
+        [listing.title, listing.business, objective].some((value) => value.toLowerCase().includes(term)))
+      const results = byId("discovery-results")
+      results.replaceChildren()
+      notice("discovery-notice", filtered.length ? "" : campaigns.length ?
+        "No public campaigns match these filters." : "No campaigns are listed publicly yet. You can still open an invitation.")
+      for (const { id, listing, objective, state, reward, available } of filtered) {
+        const card = element("article", undefined, "card form-card discovery-card")
+        const active = state === "open"
+        card.append(element("p", listing.business, "field-note"), element("h3", listing.title),
+          element("p", objective),
+          element("p", [listing.businessCategory, listing.projectCategory, listing.location].filter(Boolean).join(" / "), "field-note"),
+          element("p", (active ? "Active" : state === "upcoming" ? "Upcoming" : "Closed") + " | " + usdc(reward) + " per accepted response", "discovery-meta"),
+          element("p", active ? available + " participant slots available" : state === "upcoming" ? "Responses have not opened" : "Responses closed", "field-note"))
+        if (active && available > 0) {
+          const link = element("a", "Participate", "button button-primary")
+          link.href = "/participate?campaign=" + encodeURIComponent(id)
+          card.append(link)
+        }
+        results.append(card)
+      }
+    }
+    byId("discovery-filters").addEventListener("input", render)
+    render()
+  } catch {
+    notice("discovery-notice", "Public campaigns could not be loaded. Reload to try again or open your invitation.", "error")
+  }
+}
+
 function setupParticipant() {
+  void showDiscovery()
+  byId("participant-search").addEventListener("submit", () => visible("participant-invitation"))
   let selected
   let address
   let verified = false
@@ -637,7 +708,7 @@ function setupParticipant() {
     stack.replaceChildren()
     campaign.questions.forEach((question, index) => {
       const id = "answer-" + index
-      const label = element("label", question)
+      const label = element("label", (index + 1) + ". " + question)
       label.htmlFor = id
       const field = element("textarea")
       field.id = id
@@ -647,6 +718,31 @@ function setupParticipant() {
       field.rows = 3
       stack.append(label, field)
     })
+    for (const [index, question] of (campaign.ratingQuestions ?? []).entries()) {
+      const group = element("fieldset", undefined, "rating-question")
+      const selectedValue = element("span", "Choose 1 to 5 stars", "field-note")
+      const stars = element("div", undefined, "rating-stars")
+      group.append(element("legend", (campaign.questions.length + index + 1) + ". " + question), stars, selectedValue)
+      for (let score = 1; score <= 5; score++) {
+        const label = element("label")
+        const input = element("input")
+        input.type = "radio"
+        input.name = "rating-" + index
+        input.value = String(score)
+        input.required = true
+        input.setAttribute("aria-label", score + (score === 1 ? " star" : " stars"))
+        const star = element("span", "\u2605")
+        star.setAttribute("aria-hidden", "true")
+        label.append(input, star)
+        stars.append(label)
+      }
+      group.addEventListener("change", (event) => {
+        const score = Number(event.target.value)
+        selectedValue.textContent = score + " out of 5 selected"
+        for (const [i, label] of [...stars.children].entries()) label.classList.toggle("filled", i < score)
+      })
+      stack.append(group)
+    }
     visible("participant-verification")
     visible("feedback-form", verified)
     notice("participant-status", campaign.objective + " · Reward: " + usdc(campaign.reward))
@@ -658,6 +754,11 @@ function setupParticipant() {
     const account = address
     const answers = values.getAll("answer").map((value) => String(value).trim())
     if (answers.some((answer) => !answer)) throw new Error("Answer each question before sending.")
+    for (const [index] of (campaign.ratingQuestions ?? []).entries()) {
+      const score = Number(values.get("rating-" + index))
+      if (!Number.isInteger(score) || score < 1 || score > 5) throw new Error("Choose a rating from 1 to 5 for each rating question.")
+      answers.push(score)
+    }
     const content = JSON.stringify([campaign.id, account, answers])
     const responseId = preparedResponses.get(content) ?? crypto.randomUUID()
     preparedResponses.set(content, responseId)
@@ -715,6 +816,15 @@ function parseReport(text) {
           Array.isArray(answer.responseIds) && answer.responseIds.every((ref) => typeof ref === "string" && uuid.test(ref))))) {
     throw new Error("Choose the JSON output of a successful campaign report purchase.")
   }
+  if (report.ratings !== undefined && (!Array.isArray(report.ratings) || report.ratings.length !== 3 ||
+      !report.ratings.every((rating) => typeof rating?.question === "string" &&
+        (report.responseCount ? Number.isInteger(rating.averageHundredths) &&
+          rating.averageHundredths >= 100 && rating.averageHundredths <= 500 : rating.averageHundredths === null) &&
+        Array.isArray(rating.distribution) && rating.distribution.length === 5 &&
+        rating.distribution.every((count) => Number.isSafeInteger(count) && count >= 0) &&
+        rating.distribution.reduce((sum, count) => sum + count, 0) === report.responseCount))) {
+    throw new Error("The report contains invalid rating results.")
+  }
   return { requestId, report, receipt }
 }
 
@@ -736,6 +846,17 @@ function renderReport(report, receipt) {
       block.append(element("p", `${group.answer} (${group.count})`), refs)
     }
     if (!result.answers.length) block.append(element("p", "No accepted answers."))
+    preview.append(block)
+  }
+  for (const rating of report.ratings ?? []) {
+    const block = element("article", undefined, "report-question")
+    block.append(element("h4", rating.question),
+      element("p", rating.averageHundredths === null ? "No accepted ratings." :
+        (rating.averageHundredths / 100).toFixed(2) + " out of 5 average"))
+    const distribution = element("ul")
+    rating.distribution.forEach((count, index) =>
+      distribution.append(element("li", (index + 1) + (index === 0 ? " star: " : " stars: ") + count)))
+    block.append(distribution)
     preview.append(block)
   }
   const list = element("ul", undefined, "limitation-list")

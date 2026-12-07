@@ -23,6 +23,7 @@ import { campaignPaymentScheme } from "../src/campaign-payment.js"
 import { createCeloEvidence } from "../src/celo.js"
 import { createSignedFetch } from "../src/signed-fetch.js"
 import { createResearchHandler, NETWORK, PRICE, TOPIC } from "../src/service.js"
+import { reportDigest } from "../src/report-integrity.js"
 import { openStore } from "../src/store.js"
 import { openRewards } from "../src/rewards.js"
 import { connectAgent, registrationLink, signedResponse } from "../web/participant-self.js"
@@ -98,6 +99,7 @@ async function fixture(t: TestContext, file = ":memory:") {
   let settlement: "ok" | "unknown" | "pending" = "ok"
   let confirmations = true
   let registryAvailable = true
+  const nullifiers = new Map([[3, 0n]])
   const facilitator: FacilitatorClient = {
     async getSupported() {
       return { kinds: [{ x402Version: 2, network: NETWORK, scheme: "exact" }], extensions: [], signers: {} }
@@ -152,7 +154,7 @@ async function fixture(t: TestContext, file = ":memory:") {
     if (selector === "getHumanNullifier(uint256)") {
       calls.nullifier++
       assert.equal(call.params?.[0].to.toLowerCase(), "0xac3df9abf80d0f5c020c06b04cced27763355944")
-      if (registryAvailable) result = uint(agentId === 3 ? 0n : 123n)
+      if (registryAvailable) result = uint(nullifiers.get(agentId) ?? 123n)
     }
     return { id: call.id, jsonrpc: "2.0",
       ...(result === undefined ? { error: { code: -32601, message: "Simulated RPC error" } } : { result }) }
@@ -246,7 +248,7 @@ async function fixture(t: TestContext, file = ":memory:") {
       buy: () => wrapFetchWithPayment(sign[0], client)(url, { method: "POST", body }),
     }
   }
-  return { admin, send, sign, create, submit, report, calls, campaigns, rewards, accounts, manage, owners,
+  return { admin, send, sign, create, submit, report, calls, nullifiers, campaigns, rewards, accounts, manage, owners,
     replayBusinessWrite: () => business(lastBusinessWrite!.clone()),
     browserRegistry: createPublicClient({ chain: celo, transport: http(rpcUrl) }),
     rewardBalance(value: bigint) { rewardBalance = value },
@@ -540,4 +542,41 @@ test("hash-bearing pending campaign settlement goes straight to confirmation and
   f.confirmations(true)
   assert.equal((await purchase.buy()).status, 200)
   assert.equal(f.calls.settle, 1)
+})
+
+
+test("public discovery exposes only explicitly published campaigns and structured reports retain integrity", async (t) => {
+  const f = await fixture(t)
+  const listing = { title: "First visit", business: "Fixture Shop", businessCategory: "Retail", projectCategory: "Usability", location: "Lagos" }
+  const structured = { ...input, questions: ["Why?", "What changed?", "What would help?"],
+    ratingQuestions: ["Trust", "Quality", "Recommendation"], listing, target: 3, budget: 15000 }
+  const list = async () => (await (await f.send(base + "/campaigns/discover")).json()).campaigns
+  assert.equal((await f.send(base + "/campaigns/discover", { method: "POST" })).status, 405)
+  assert.equal((await f.send(base + "/campaigns", { method: "POST", body: JSON.stringify(structured) })).status, 401)
+  assert.equal((await f.admin("/campaigns", { ...structured, ratingQuestions: ["One"] })).status, 400)
+  const { id } = await (await f.manage(0, "/campaigns", structured)).json()
+  assert.ok(id)
+  const legacy = await f.create()
+  assert.equal((await f.admin("/campaigns/" + legacy + "/state", { state: "open" })).status, 200)
+  assert.equal((await f.manage(1, "/campaigns/" + id)).status, 404)
+  assert.deepEqual(await list(), [])
+  const announced = await (await f.admin("/campaigns", { ...structured, listing: { ...listing, announceUpcoming: true } })).json()
+  assert.equal((await list())[0].state, "upcoming")
+  assert.equal((await f.send(base + "/campaigns/" + announced.id)).status, 404)
+  assert.equal((await f.manage(0, "/campaigns/" + id + "/state", { state: "open" })).status, 200)
+  assert.deepEqual(await list(), [{ id, objective: input.objective, state: "open", reward: input.reward, available: 3, listing }, { id: announced.id, objective: input.objective, state: "upcoming",
+    reward: input.reward, available: 0, listing: { ...listing, announceUpcoming: true } }])
+  for (const bad of ["5", 0, 6, 2.5]) assert.equal((await f.submit(id, 0, ["a", "b", "c", bad, 2, 3])).status, 400)
+  assert.equal((await f.submit(id, 0, ["a", "b", "c", 1, 2, 3])).status, 200)
+  assert.equal((await f.submit(id, 1, ["x", "y", "z", 5, 4, 3])).status, 409)
+  f.nullifiers.set(3, 456n)
+  assert.equal((await f.submit(id, 2, ["x", "y", "z", 4, 5, 3])).status, 200)
+  assert.equal((await list())[0].available, 1)
+  assert.equal((await f.manage(0, "/campaigns/" + id + "/state", { state: "closed" })).status, 200)
+  const stored = f.campaigns.report(id)!
+  assert.equal(stored.responseCount, 2)
+  assert.deepEqual(stored.ratings?.[0], { question: "Trust", averageHundredths: 250, distribution: [1, 0, 0, 1, 0] })
+  assert.match(reportDigest(stored), /^0x[0-9a-f]{64}$/)
+  assert.equal((await list()).find((entry: { id: string }) => entry.id === id).state, "closed")
+  assert.equal((await f.report(id).buy()).status, 200)
 })

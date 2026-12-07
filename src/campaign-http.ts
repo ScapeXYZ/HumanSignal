@@ -28,6 +28,10 @@ export function createCampaignHandler(options: CampaignOptions) {
   return async (request: Request, owner?: CampaignOwner): Promise<Response> => {
     const { pathname, search } = new URL(request.url)
     if (search) return json(404, { error: "not_found" })
+    if (pathname === "/campaigns/discover") {
+      if (request.method !== "GET") return json(405, { error: "method_not_allowed" }, { allow: "GET" })
+      return json(200, { campaigns: campaigns.discover() })
+    }
     const isAdmin = Boolean(admin && timingSafeEqual(admin, tokenDigest(request.headers.get("authorization") ?? "")))
     if (pathname === "/campaigns") {
       if (request.method !== "POST" && request.method !== "GET") {
@@ -88,7 +92,7 @@ export function createCampaignHandler(options: CampaignOptions) {
         } catch {
           return json(400, { error: "invalid_json" })
         }
-        const answers = parseAnswers(input?.answers, campaign.questions.length)
+        const answers = parseAnswers(input?.answers, campaign.questions.length, campaign.ratingQuestions?.length)
         if (!answers || typeof input?.responseId !== "string" || !UUID.test(input.responseId)) {
           return json(400, { error: "invalid_campaign_response" })
         }
