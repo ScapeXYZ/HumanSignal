@@ -1,5 +1,11 @@
 # HumanSignal verification record
 
+## Browser participant release (H5.2 and H5.3)
+
+**DEPLOYED — LIVE TEST PENDING.** Release `121d1ea5f16dea9ab83b3fdbbbb98e61e7d38141` returned HTTP 200 over public HTTPS for `/`, `/workspace`, `/participate`, `/report`, `/proof` and the participant bundle. An unknown campaign invitation was rejected and production still held zero campaigns.
+
+In fresh Chrome at a 390 px viewport, a campaign fixture supplied only within the browser and a disposable wallet provider exercised invitation loading, wallet connection and challenge signing. Self returned the QR and the page identified the official `https://redirect.self.xyz/` mobile handoff. The check ended before phone verification, agent registration or feedback submission. Type checking, build, all 41 local tests and secret scanning passed for the release.
+
 ## Production HTTPS and unpaid Self check
 
 The five deployed pages loaded in a fresh Chromium profile without cookies. Header navigation worked, the participant setup disclosure opened, and the proof page was accessible without authentication. The browser blocked a Cloudflare analytics script under the site's content security policy, and the favicon request returned `404`. Neither affected the checked page workflows. [Production screenshots](../README.md#product-screenshots)

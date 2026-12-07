@@ -39,7 +39,7 @@ For an explicitly approved paid report test, use at least **0.01 Celo mainnet US
 
 ## Product screenshots
 
-Captured from the live production app in a fresh browser session. The workspace screenshot shows the public sign-in screen. Participate and Reports show their campaign lookup screens.
+Captured from the live production app in a fresh browser session. The workspace screenshot shows the public sign-in screen. The Participate screenshot predates browser wallet onboarding. Reports shows the campaign lookup screen.
 
 | | |
 | --- | --- |
@@ -53,14 +53,14 @@ Captured from the live production app in a fresh browser session. The workspace 
 ## Core workflow
 
 1. **Create.** An operator opens [Workspace](https://humansignal.isholadigital.tech/workspace), signs in with their own credentials and creates a draft with an objective, questions, target, reward and budget.
-2. **Open and collect.** Opening checks and reserves finalized USDC reward funding. The operator shares the campaign UUID. Participants open [Participate](https://humansignal.isholadigital.tech/participate), enter their answers and download the JSON.
-3. **Verify once per human.** Each participant runs the displayed command locally. The seller verifies the signed request before accepting a response and uses a campaign-scoped human identifier to reject a second response from the same person.
+2. **Open and collect.** Opening checks and reserves finalized USDC reward funding. The operator shares the campaign invitation. Participants open it in a browser with a wallet and connect their account. A new Self user opens the official QR or phone link, completes verification in the Self app and returns to the invitation.
+3. **Verify once per human.** After verification, participants answer the questions and sign the feedback in their wallet. Their key stays in their wallet and no terminal is needed. The seller verifies the signed request and uses a campaign-scoped human identifier to reject a second response from the same person.
 4. **Close and report.** Closing freezes the accepted responses. The report groups answers by exact text and includes counts, response references and limitations.
 5. **Purchase.** An eligible buyer loads the closed campaign. After approval to spend, the buyer uses their own Self agent and Celo mainnet USDC to purchase the report for 0.01 USDC.
 6. **Check evidence.** The seller checks the onchain payment before releasing the report. The buyer can open their saved JSON in Reports and verify the receipt reference.
 
 ```powershell
-# Participant. Set BUYER_KEY_FILE and RESEARCH_URL as above using your own key.
+# Optional participant CLI. Set BUYER_KEY_FILE and RESEARCH_URL as above.
 npm.cmd run participate -- $campaignId $responseId $answersFile
 
 # Buyer. Set BUYER_KEY_FILE, RESEARCH_URL and SELLER_PAY_TO as above.
@@ -124,6 +124,7 @@ For a local seller, use [.env.example](.env.example) to configure your own crede
 
 - **Live:** public production UI and the unpaid Self/x402 integration probe.
 - **Mainnet integration demonstrated:** earlier team-controlled snapshot payment and tagged ERC-8004 registration.
+- **H5.2 and H5.3:** browser Self onboarding and feedback are deployed. A genuine phone registration and a live participant response are pending. [Verification record](test/RESULTS.md#browser-participant-release-h52-and-h53)
 - **Implemented and tested:** campaign creation, funding checks, human uniqueness, response collection, report purchases, reward settlement safeguards and report integrity verification.
 - **Pending:** funded live pilot, independent report purchase, live rewards, live report anchoring and final Loops PayTo enrollment. Temi Van is a proposed pilot business. The evidence does not establish independent customer traction. [Submission brief](docs/SUBMISSION.md)
 
