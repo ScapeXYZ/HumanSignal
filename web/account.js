@@ -2,6 +2,7 @@ const byId = (id) => document.getElementById(id)
 const show = (id, visible) => { byId(id).hidden = !visible }
 const connect = byId("account-connect")
 const accessPanel = byId("business-access-panel")
+const accessRequest = byId("business-access-request")
 const accessForm = byId("business-access-form")
 const provider = window.ethereum
 const candidate = new URLSearchParams(location.search).get("campaign")
@@ -74,14 +75,14 @@ function clearAccount() {
   byId("account-wallet").textContent = ""
   byId("account-agent").textContent = ""
   byId("account-history").replaceChildren()
-  accessPanel.open = false
+  accessRequest.open = false
   accessForm.reset()
   approvedBusiness = false
-  byId("business-access-wallet").textContent = ""
-  byId("business-access-agent").textContent = ""
+  delete byId("account-wallet").dataset.copyValue
   accessStatus("")
-  show("business-access-form", false)
+  show("business-access-request", false)
   show("business-access-dashboard", false)
+  show("business-access-retry", false)
   document.body.classList.remove("account-signed-in")
   show("account-content", false)
   show("account-entry", true)
@@ -115,11 +116,9 @@ async function disconnect(message) {
 function render(account) {
   wallet = account.wallet
   approvedBusiness = account.businessOwner === true
-  byId("business-access-heading").textContent = approvedBusiness ? "Business access" : "Request business access"
-  byId("business-access-wallet").textContent = wallet
-  byId("business-access-agent").textContent = account.agentId
-  byId("account-research").href = account.businessOwner ? "/business" : "/#how-it-works"
-  byId("account-wallet").textContent = account.wallet
+  byId("account-research").href = approvedBusiness ? "/business" : "#business-access-panel"
+  byId("account-wallet").textContent = wallet.slice(0, 8) + "…" + wallet.slice(-6)
+  byId("account-wallet").dataset.copyValue = wallet
   byId("account-agent").textContent = account.agentId
   const history = byId("account-history")
   history.replaceChildren()
@@ -157,9 +156,9 @@ function render(account) {
   show("account-content", true)
   document.body.classList.add("account-signed-in")
   if (location.hash === "#business-access-panel") {
-    accessPanel.open = true
     accessPanel.scrollIntoView({ block: "nearest" })
   }
+  void readAccessRequest(attempt)
   status("")
   clearTimeout(refresh)
   refresh = setTimeout(() => loadAccount(attempt), Math.max(0, account.expiresAt - Date.now()))
@@ -173,7 +172,8 @@ function accessStatus(message, kind = "info") {
 }
 
 function showAccessRequest(request) {
-  show("business-access-form", !request && !approvedBusiness)
+  show("business-access-request", !request && !approvedBusiness)
+  if (request || approvedBusiness) accessRequest.open = false
   show("business-access-dashboard", approvedBusiness)
   const state = request?.status ?? (approvedBusiness ? "approved" : "")
   const messages = {
@@ -181,22 +181,29 @@ function showAccessRequest(request) {
     approved: "Approved. You can manage your campaigns in Research.",
     declined: "Declined. The platform operator has reviewed this request.",
   }
-  accessStatus(messages[state] ?? "")
+  accessStatus(messages[state] ?? "Not requested. Submit a request to manage your own campaigns.")
+  if (!request && !approvedBusiness && location.hash === "#business-access-panel") accessRequest.open = true
 }
 
 async function readAccessRequest(current) {
-  show("business-access-form", false)
+  show("business-access-retry", false)
   accessStatus("Checking your business access…")
   try {
     const result = await api("/ui/account/business-access")
-    if (current === attempt && wallet) showAccessRequest(result.request)
+    if (current === attempt && wallet) {
+      showAccessRequest(result.request)
+      return result.request ?? null
+    }
   } catch {
-    if (current === attempt && wallet) accessStatus("Could not load your request. Close and reopen this section to try again.", "error")
+    if (current === attempt && wallet) {
+      accessStatus("Could not load your business access status.", "error")
+      show("business-access-retry", true)
+    }
   }
 }
 
-accessPanel.addEventListener("toggle", () => {
-  if (accessPanel.open && wallet) void readAccessRequest(attempt)
+byId("business-access-retry").addEventListener("click", () => {
+  if (wallet) void readAccessRequest(attempt)
 })
 accessForm.addEventListener("submit", async (event) => {
   event.preventDefault()
@@ -214,9 +221,9 @@ accessForm.addEventListener("submit", async (event) => {
     })
     if (current !== attempt || !wallet) return
     if (response.status === 409) {
-      await readAccessRequest(current)
-      if (current === attempt && !accessForm.hidden) {
-        show("business-access-form", false)
+      const existing = await readAccessRequest(current)
+      if (current === attempt && existing === null) {
+        show("business-access-request", false)
         accessStatus("A request already matches this wallet or agent identity. Ask the platform operator to review it.", "error")
       }
       return

@@ -52,7 +52,8 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .account-entry h1 { font-size: clamp(1.5rem, 5vw, 2.35rem); }
 .account-notice { max-width: 47rem; margin-inline: auto; }
 .account-nav { gap: .25rem .7rem; margin-bottom: 1.15rem; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--card); }
-.account-nav a { padding: .5rem .55rem; font-size: .9rem; font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.account-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .65rem; border-radius: 6px; font-size: .94rem; font-weight: 650; text-decoration: none; }
+.account-nav a:hover, .account-nav a[aria-current] { color: var(--green); background: var(--green-light); }
 .account-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .account-grid #my-rewards { grid-column: 1 / -1; }
 #my-account code { overflow-wrap: anywhere; }
@@ -63,14 +64,21 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .access-review-item .actions { margin-top: .6rem; }
 .access-review-item label { display: flex; align-items: flex-start; gap: .5rem; }
 .access-review-item input[type="checkbox"] { width: auto; margin-top: .25em; }
-#business-access-panel .campaign-fields, .access-review-item .campaign-fields {
+.access-review-item .campaign-fields {
   grid-template-columns: minmax(6rem, .42fr) minmax(0, 1fr);
 }
-#business-access-panel .campaign-fields dd, .access-review-item .campaign-fields dd {
+.access-review-item .campaign-fields dd {
   min-width: 0;
   text-align: left;
   overflow-wrap: anywhere;
 }
+.account-profile h2, #workspace-content h2:has(.section-icon) { display: flex; align-items: center; gap: .55rem; }
+.section-icon { flex: none; color: var(--green); }
+#business-access-request summary, #operator-business-review summary { cursor: pointer; padding-block: .6rem; font-weight: 680; color: var(--green); }
+#business-access-request form { padding-top: .2rem; }
+.review-wallet { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.review-wallet .button { margin: 0; }
+.account-profile, .access-review-item, .campaign-row { overflow-wrap: anywhere; }
 .account-entry .participant-qr img { border: 1px solid var(--line); border-radius: .5rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid transparent; padding: .65rem 1rem; border-radius: 8px; font-size: .91rem; line-height: 1.35; font-weight: 650; text-decoration: none; text-align: center; }
 .button-primary { color: white; background: linear-gradient(155deg, #097456, var(--green) 75%); }
@@ -149,7 +157,7 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .page-heading h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 720; }
 .page-heading p { color: var(--muted); margin-top: .5rem; max-width: 43rem; }
 .two-up { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr); align-items: start; gap: 1.2rem; }
-.workspace-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, .8fr); }
+.workspace-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr); }
 .panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; }
 .panel-heading h2 { margin: 0; }
 .invitation-card { margin-bottom: 1rem; }
@@ -254,8 +262,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .journey-steps, .audience-grid, .use-case-section, .trust-section, .faq-section { grid-template-columns: 1fr; }
   .audience-grid article { padding-inline: 0; }
   .audience-grid article + article { border-inline-start: 0; padding-inline-start: 0; padding-top: .8rem; border-top: 1px solid var(--line); }
-  .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .footer-identity { grid-column: 1 / -1; }
+  .footer-inner { grid-template-columns: 1fr; gap: 1.5rem; }
   .footer-inner nav a { min-height: 32px; }
   .journey-steps li { display: grid; grid-template-columns: auto 1fr; gap: .15rem .65rem; }
   .journey-steps .tile-icon { grid-row: span 2; }
@@ -265,7 +272,8 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .app-page { padding-block: 2rem 3rem; }
 }
 @media (max-width: 420px) {
-  .feature-grid { grid-template-columns: 1fr; }
+  .feature-grid, .access-review-item .campaign-fields { grid-template-columns: minmax(0, 1fr); }
+  .access-review-item .campaign-fields dd { margin-bottom: .3rem; }
 }
 .participant-entry .participant-heading {
   display: flex;

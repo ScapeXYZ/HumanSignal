@@ -191,7 +191,17 @@ function setupBusinessReview() {
           ["Category", request.category], ["Research purpose", request.purpose], ["Website", request.website ?? "Not provided"],
           ["Wallet", request.wallet], ["Self Agent ID", request.agentId],
           ["Status", { pending: "Pending review", approved: "Approved", declined: "Declined" }[request.status]],
-        ]) details.append(element("dt", label), element("dd", value))
+        ]) {
+          const field = element("dd", value)
+          if (label === "Wallet" && address.test(value)) {
+            field.className = "review-wallet"
+            const copy = element("button", "Copy address", "button button-outline")
+            copy.type = "button"
+            copy.addEventListener("click", () => void copyText(value, "Wallet address"))
+            field.replaceChildren(element("code", value.slice(0, 8) + "…" + value.slice(-6)), copy)
+          }
+          details.append(element("dt", label), field)
+        }
         row.append(element("h3", request.name), details)
         if (request.allowlistMatched ? request.decision !== "approved" : request.decision !== "declined") {
           const approve = request.allowlistMatched
@@ -824,17 +834,35 @@ function setupBuyer() {
 }
 
 let toastTimer
+async function copyText(value, label) {
+  try {
+    await navigator.clipboard.writeText(value)
+    notice("copy-status", label + " copied.", "success")
+  } catch {
+    notice("copy-status", "Clipboard access was unavailable.", "error")
+  }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => notice("copy-status", ""), 4_000)
+}
+
 for (const button of document.querySelectorAll("[data-copy]")) {
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(byId(button.dataset.copy).textContent)
-      notice("copy-status", "Command copied.", "success")
-    } catch {
-      notice("copy-status", "Select the command text to copy it.", "error")
-    }
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => notice("copy-status", ""), 4_000)
+  button.addEventListener("click", () => {
+    const target = byId(button.dataset.copy)
+    void copyText(target.dataset.copyValue ?? target.textContent,
+      button.dataset.copy === "account-wallet" ? "Wallet address" : "Command")
   })
+}
+
+if (currentPage === "/account") {
+  const selectSection = () => {
+    for (const link of document.querySelectorAll(".account-nav a")) {
+      if (link.pathname === "/account" && link.hash === (location.hash || "#my-account")) {
+        link.setAttribute("aria-current", "location")
+      } else link.removeAttribute("aria-current")
+    }
+  }
+  addEventListener("hashchange", selectSection)
+  selectSection()
 }
 
 if (currentPage === "/workspace") setupWorkspace()

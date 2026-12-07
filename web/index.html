@@ -213,21 +213,19 @@
         </nav>
         <div class="account-grid">
         <section id="my-account" class="card form-card account-profile" aria-labelledby="profile-heading">
-          <h2 id="profile-heading">Verified identity</h2>
-          <p><span class="state" data-state="closed">Verified with Self</span> · Agent <strong id="account-agent"></strong></p>
+          <h2 id="profile-heading"><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Zm-3-10 2 2 4-4"/></svg>Verified identity</h2>
+          <p><span class="state" data-state="closed">Verified with Self</span> · Self Agent ID <strong id="account-agent"></strong></p>
           <p><strong>Wallet</strong> <code id="account-wallet"></code></p>
           <div class="actions"><button class="button button-outline" type="button" data-copy="account-wallet">Copy wallet address</button><button id="account-logout" class="button button-outline" type="button">Log out</button></div>
         </section>
-        <details id="business-access-panel" class="card form-card side-card account-profile">
-          <summary id="business-access-heading">Request business access</summary>
-          <p>Tell us what you want to research. The platform operator will review your authority to act for the business.</p>
-          <dl class="campaign-fields">
-            <dt>Verified wallet</dt><dd><code id="business-access-wallet"></code></dd>
-            <dt>Self Agent ID</dt><dd id="business-access-agent"></dd>
-          </dl>
+        <section id="business-access-panel" class="card form-card account-profile" aria-labelledby="business-access-heading">
+          <h2 id="business-access-heading"><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18"/></svg>Business access</h2>
           <p id="business-access-status" class="notice" role="status" aria-live="polite" hidden></p>
-          <a id="business-access-dashboard" class="text-link" href="/business" hidden>Open your Research dashboard</a>
-          <form id="business-access-form" class="form-stack" hidden>
+          <button id="business-access-retry" type="button" class="button button-outline" hidden>Retry</button>
+          <a id="business-access-dashboard" class="button button-primary" href="/business" hidden>Open Research dashboard</a>
+          <details id="business-access-request" hidden>
+          <summary>Request business access</summary>
+          <form id="business-access-form" class="form-stack">
             <label for="business-name">Business or organization name</label>
             <input id="business-name" name="name" required maxlength="100" autocomplete="organization">
             <label for="business-category">Business category</label>
@@ -239,9 +237,10 @@
             <p class="field-note">Use a public web address. Leave out identifying details about customers and any private credentials.</p>
             <div><button class="button button-primary" type="submit">Send access request</button></div>
           </form>
-        </details>
+          </details>
+        </section>
         <section id="my-rewards" class="card form-card account-profile" aria-labelledby="reward-heading">
-          <h2 id="reward-heading">Participation and rewards</h2>
+          <h2 id="reward-heading"><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4zM4 10h16m-11 5h3"/></svg>Participation and rewards</h2>
           <p class="field-note">See accepted responses for this wallet. Rewards become eligible after campaign closure and require operator approval.</p>
           <div id="account-history"></div>
         </section>
@@ -262,7 +261,7 @@
       <div id="workspace-content" hidden>
         <section class="card form-card campaign-overview" aria-labelledby="campaign-overview-title">
           <div class="panel-heading">
-            <h2 id="campaign-overview-title">Your campaigns</h2>
+            <h2 id="campaign-overview-title"><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5"/></svg>Campaign management</h2>
             <div class="actions"><a class="button button-primary" href="#create-campaign">Create campaign</a><button class="button button-outline" id="logout" type="button">Sign out</button></div>
           </div>
           <p id="campaign-list-status" class="notice" role="status"></p>
@@ -270,13 +269,13 @@
         </section>
         <details id="operator-business-review" class="card form-card campaign-overview" hidden>
           <summary>Business access requests</summary>
-          <p>Verify authority to act for the business and control of the wallet. The protected business allowlist controls access.</p>
+          <p>Before recording approval, verify the applicant has authority to represent the business and controls the listed wallet. Then add that exact wallet and Self Agent ID to the protected business allowlist.</p>
           <p id="business-review-status" class="notice" role="status" aria-live="polite" hidden></p>
           <div id="business-review-list"></div>
         </details>
         <div class="two-up workspace-grid">
           <form class="card form-card" id="create-campaign">
-            <h2>New campaign</h2>
+            <h2><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM12 8v8m-4-4h8"/></svg>New campaign</h2>
             <label for="objective">What do you want to learn?</label>
             <textarea id="objective" name="objective" rows="3" maxlength="1000" required></textarea>
             <label for="questions">Questions</label>
@@ -293,7 +292,7 @@
           </form>
           <aside>
             <form class="card form-card" id="operator-campaign-search">
-              <h2>Campaign status</h2>
+              <h2><svg width="22" height="22" class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M7 16v-4m5 4V7m5 9v-7"/></svg>Campaign status</h2>
               <label for="operator-campaign-id">Campaign ID</label>
               <input id="operator-campaign-id" name="campaign" required spellcheck="false" autocomplete="off">
               <button class="button button-outline" type="submit">Find campaign</button>
@@ -457,7 +456,7 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
       </div>
       <nav aria-label="Product links">
         <h2>Product</h2>
-        <a href="/">Home</a><a href="/account">Open app</a><a href="/participate">Participate</a><a href="/report">Reports</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a>
+        <a href="/">Home</a><a href="/demo">Open demo</a><a href="/account">Open app</a><a href="/participate">Participate</a><a href="/report">Reports</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a>
       </nav>
       <nav aria-label="Evidence and resources">
         <h2>Evidence and resources</h2>
