@@ -47,6 +47,13 @@ const messages = {
   reward_funding_unavailable: "The server could not check confirmed reward funds. Try again later.",
   stale_reward_funding: "The funding check is behind the last confirmed balance. Try again later.",
   invalid_campaign_transition: "The campaign can no longer make that change. Find it again to refresh its status.",
+  duplicate_human: "You already sent feedback for this campaign.",
+  self_authentication_failed: "Self could not verify this signature. Check your wallet and try again.",
+  self_verification_unavailable: "Self verification is temporarily unavailable. Try again shortly.",
+  self_registry_unavailable: "The Self registry is temporarily unavailable. Try again shortly.",
+  unverified_human: "This wallet does not have an eligible Self proof.",
+  full: "This campaign has enough responses.",
+  not_open: "This campaign is no longer accepting responses.",
   receipt_not_found: "This seller could not match the receipt to a completed purchase for that campaign.",
   receipt_unavailable: "The seller could not check the receipt on Celo. You can try the read-only check again.",
   invalid_receipt_reference: "The saved file is missing a valid receipt reference.",
@@ -240,11 +247,143 @@ function downloadJson(value, name) {
 
 function setupParticipant() {
   let selected
+  let address
+  let verified = false
+  let proofSession
+  let timer
+  let qrImageUrl
+  let provider
+  let watchedProvider
+  const self = () => import("/assets/participant-self.js")
   const preparedResponses = new Map()
+  function clearProof() {
+    clearTimeout(timer)
+    proofSession = undefined
+    const link = byId("participant-self-link")
+    link.removeAttribute("href")
+    visible("participant-self-link", false)
+    byId("participant-qr-image").removeAttribute("src")
+    visible("participant-qr", false)
+    if (qrImageUrl) URL.revokeObjectURL(qrImageUrl)
+    qrImageUrl = undefined
+  }
+
+  function resetIdentity() {
+    clearProof()
+    address = undefined
+    verified = false
+    visible("feedback-form", false)
+    visible("participant-register", false)
+    visible("participant-check", false)
+    notice("participant-identity", "")
+  }
+
+  function walletChanged() {
+    if (!address) return
+    resetIdentity()
+    notice("participant-identity", "Your wallet changed. Connect again to continue.")
+  }
+
+  async function checkIdentity() {
+    const checking = address
+    if (!checking) return
+    try {
+      const result = await (await self()).agentStatus(checking)
+      if (address !== checking) return
+      verified = result.state === "verified"
+      visible("feedback-form", verified && Boolean(selected))
+      visible("participant-check", !verified)
+      visible("participant-register", result.state === "unregistered" && !proofSession)
+      if (verified) {
+        clearProof()
+        notice("participant-identity", `Verified with Self. Rewards go to ${checking.slice(0, 6)}…${checking.slice(-4)}.`, "success")
+      } else if (result.state === "ineligible") {
+        clearProof()
+        notice("participant-identity", "This wallet's Self proof is not eligible. Check it in Self or connect another wallet.", "error")
+      } else if (!proofSession) {
+        notice("participant-identity", "This wallet needs Self verification.")
+      }
+    } catch {
+      if (address !== checking) return
+      verified = false
+      visible("feedback-form", false)
+      visible("participant-check")
+      notice("participant-identity", "Could not check Self right now. Try again.", "error")
+    }
+  }
+
+  function pollProof(session) {
+    timer = setTimeout(async () => {
+      if (proofSession !== session) return
+      if (Date.now() >= session.expiresAt) {
+        clearProof()
+        visible("participant-register")
+        notice("participant-identity", "The Self link expired. Prepare a new one.", "error")
+        return
+      }
+      await checkIdentity()
+      if (proofSession === session) pollProof(session)
+    }, 8000)
+  }
+
+  async function identityAction(button, action, fallback) {
+    loading(button, true)
+    try { await action() }
+    catch { notice("participant-identity", fallback, "error") }
+    finally { loading(button, false) }
+  }
+
+  byId("participant-connect").addEventListener("click", (event) => {
+    const button = event.currentTarget
+    const wallet = window.ethereum
+    if (typeof wallet?.request !== "function") {
+      notice("participant-identity", "Open this invitation in a browser with a wallet.", "error")
+      return
+    }
+    identityAction(button, async () => {
+      resetIdentity()
+      provider = wallet
+      if (watchedProvider !== wallet) {
+        watchedProvider?.removeListener?.("accountsChanged", walletChanged)
+        wallet.on?.("accountsChanged", walletChanged)
+        watchedProvider = wallet
+      }
+      address = await (await self()).connectAgent(provider)
+      notice("participant-identity", "Checking your Self proof…")
+      await checkIdentity()
+    }, "Wallet connection did not finish. Try again.")
+  })
+
+  byId("participant-register").addEventListener("click", (event) => {
+    const button = event.currentTarget
+    const account = address
+    if (!account) return
+    identityAction(button, async () => {
+      notice("participant-identity", "Approve the registration message in your wallet.")
+      const client = await self()
+      const session = await client.registrationLink(provider, account)
+      const qr = await client.loadSelfQr(session.url)
+      if (address !== account) return
+      proofSession = session
+      qrImageUrl = URL.createObjectURL(qr.png)
+      byId("participant-qr-image").src = qrImageUrl
+      visible("participant-qr")
+      byId("participant-self-link").href = qr.deepLink
+      visible("participant-self-link")
+      visible("participant-register", false)
+      notice("participant-identity", "Finish verification in Self, then return here. We will check automatically.")
+      pollProof(session)
+    }, "Could not prepare Self verification. Check your wallet and try again.")
+  })
+
+  byId("participant-check").addEventListener("click", (event) => {
+    identityAction(event.currentTarget, checkIdentity, "Could not check Self right now.")
+  })
+
   formAction("participant-search", "participant-status", "Loading campaign questions…", async (values) => {
     selected = undefined
     visible("feedback-form", false)
-    visible("feedback-handoff", false)
+    visible("participant-verification", false)
     const campaign = await api("/campaigns/" + campaignId(values.get("campaign")))
     summary("participant-summary", campaign)
     if (campaign.state !== "open") {
@@ -252,7 +391,6 @@ function setupParticipant() {
       return
     }
     selected = campaign
-    preparedResponses.clear()
     const stack = byId("feedback-questions")
     stack.replaceChildren()
     campaign.questions.forEach((question, index) => {
@@ -267,31 +405,37 @@ function setupParticipant() {
       field.rows = 3
       stack.append(label, field)
     })
-    visible("feedback-form")
-    notice("participant-status", "This campaign is accepting responses.")
+    visible("participant-verification")
+    visible("feedback-form", verified)
+    notice("participant-status", campaign.objective + " · Reward: " + usdc(campaign.reward))
   })
-  formAction("feedback-form", "participant-status", "Preparing your answers…", async (values) => {
-    if (!selected) throw new Error("Load an open campaign first.")
+  formAction("feedback-form", "participant-status", "Approve the request in your wallet…", async (values) => {
+    if (!selected || !address || !verified) throw new Error("Verify your Self agent first.")
+    if (!values.has("consent")) throw new Error("Confirm that you agree to take part.")
+    const campaign = selected
+    const account = address
     const answers = values.getAll("answer").map((value) => String(value).trim())
-    if (answers.some((answer) => !answer)) throw new Error("Answer each question before downloading.")
-    const content = JSON.stringify(answers)
+    if (answers.some((answer) => !answer)) throw new Error("Answer each question before sending.")
+    const content = JSON.stringify([campaign.id, account, answers])
     const responseId = preparedResponses.get(content) ?? crypto.randomUUID()
     preparedResponses.set(content, responseId)
-    downloadJson(answers, `humansignal-answers-${responseId}.json`)
-    byId("feedback-command").textContent = [
-      `$env:RESEARCH_URL = '${window.location.origin}/research'`,
-      "$env:BUYER_KEY_FILE = Read-Host 'Path to your protected Self agent key file'",
-      "$answersFile = Read-Host 'Path to the downloaded answers JSON'",
-      `npm.cmd run participate -- ${selected.id} ${responseId} $answersFile`,
-    ].join("\n")
-    visible("feedback-handoff")
-    notice("participant-status", "Answers downloaded. Use the signed-agent command to submit them.", "success")
-  })
-  byId("feedback-questions").addEventListener("input", () => {
-    if (!byId("feedback-handoff").hidden) {
-      visible("feedback-handoff", false)
-      notice("participant-status", "Answers changed. Download a file for these answers before submitting.")
+    const path = `/campaigns/${campaign.id}/responses`
+    let request
+    try {
+      request = await (await self()).signedResponse(provider, account, path, JSON.stringify({ responseId, answers }))
+    } catch {
+      throw new Error("Your wallet did not sign the response. Try again.")
     }
+    if (selected !== campaign || address !== account) throw new Error("The campaign or wallet changed. Please try again.")
+    const response = await fetch(path, { ...request, signal: AbortSignal.timeout(20_000) })
+      .catch(() => { throw new Error("We could not confirm delivery. Retry with the same answers.") })
+    const result = await response.json().catch(() => null)
+    if (!response.ok || result?.responseId !== responseId) {
+      throw new Error(messages[result?.error] ?? "The seller could not accept this response.")
+    }
+    if (selected !== campaign || address !== account) return
+    visible("feedback-form", false)
+    notice("participant-status", "Feedback received. Your reference is " + responseId + ".", "success")
   })
   autoLoad("participant-id", "participant-search")
 }

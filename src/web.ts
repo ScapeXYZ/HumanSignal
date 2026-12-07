@@ -7,6 +7,7 @@ import type { openStore } from "./store.js"
 const pages = new Set(["/", "/workspace", "/participate", "/report", "/proof"])
 const assets = new Map([
   ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/assets/participant-self.js", ["participant-self.js", "text/javascript; charset=utf-8"]],
   ["/assets/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/assets/rice.jpg", ["rice.jpg", "image/jpeg"]],
 ])
@@ -17,6 +18,8 @@ const loginWindowMs = 60_000
 export const WEB_CONTROL_BODY_BYTES = 1024
 const operatorRoute = /^\/ui\/operator(\/campaigns(?:\/([^/]+)(?:\/(state))?)?)$/
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+const participantPolicy = policy.replace("img-src 'self'", "img-src 'self' blob:")
+  .replace("connect-src 'self'", "connect-src 'self' https://forno.celo.org https://agent-api.self.xyz")
 
 export function isWebPath(path: string) {
   return pages.has(path) || assets.has(path) || path.startsWith("/ui/")
@@ -57,7 +60,9 @@ export function createWebHandler(options: WebOptions) {
       const [file, contentType] = assets.get(pathname) ?? ["index.html", "text/html; charset=utf-8"]
       const bytes = request.method === "HEAD" ? null : new Uint8Array(readFileSync(new URL(`../web/${file}`, import.meta.url)))
       return new Response(bytes, { headers: {
-        "content-type": contentType, "content-security-policy": policy, "referrer-policy": "no-referrer",
+        "content-type": contentType,
+        "content-security-policy": pathname === "/participate" ? participantPolicy : policy,
+        "referrer-policy": "no-referrer",
         "x-content-type-options": "nosniff", "cache-control": "no-cache",
       } })
     }

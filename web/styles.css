@@ -141,3 +141,67 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .app-page { padding-block: 2rem 3rem; }
   .workspace-actions { justify-content: flex-start; }
 }
+.participant-entry .participant-heading {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+}
+
+.participant-entry .participant-heading svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  padding: .5rem;
+  border-radius: .75rem;
+  color: #04664d;
+  background: #d8f4e7;
+}
+
+.participant-entry .participant-heading h2 { margin: 0; }
+
+.participant-entry .participant-verification {
+  border-color: #b9d9cc;
+  background: linear-gradient(145deg, #fbfdf9, #edf8f1);
+}
+
+.participant-entry .button-primary {
+  background: linear-gradient(155deg, #248266, #075039 70%);
+}
+
+.participant-entry .button-primary:hover { background: #075039; }
+
+.participant-entry .participant-qr { margin: .5rem 0; }
+
+.participant-entry .participant-qr img {
+  display: block;
+  width: min(100%, 19rem);
+  height: auto;
+  border: 1px solid #b9d9cc;
+  border-radius: .75rem;
+  background: white;
+}
+
+.participant-entry .participant-qr figcaption {
+  margin-top: .5rem;
+  color: #34574c;
+}
+
+.participant-entry .participant-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  font-weight: 500;
+}
+
+.participant-entry .participant-consent input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-top: .2rem;
+  accent-color: #075039;
+}
+
+@media (max-width: 42rem) {
+  .participant-entry .participant-verification .button,
+  .participant-entry #feedback-form .button { width: 100%; }
+}

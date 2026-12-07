@@ -7,13 +7,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createServer } from "node:http"
 import { once } from "node:events"
-import { SelfAgentVerifier } from "@selfxyz/agent-sdk"
+import { buildWalletFreeRegisterUserDataAscii, SelfAgentVerifier, signRegistrationChallenge } from "@selfxyz/agent-sdk"
 import { x402ResourceServer, type FacilitatorClient } from "@x402/core/server"
 import { decodePaymentRequiredHeader, decodePaymentSignatureHeader, encodePaymentSignatureHeader } from "@x402/core/http"
 import { wrapFetchWithPayment, x402Client } from "@x402/fetch"
 import { authorizationTypes, type ExactEIP3009Payload } from "@x402/evm"
 import { ExactEvmScheme } from "@x402/evm/exact/server"
-import { encodeAbiParameters, recoverTypedDataAddress, toFunctionSelector, type Address } from "viem"
+import { createPublicClient, encodeAbiParameters, http, recoverTypedDataAddress, toFunctionSelector, type Address, type Hex } from "viem"
+import { celo } from "viem/chains"
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { openCampaigns, parseCampaign, parseAnswers } from "../src/campaign.js"
 import { createCampaignHandler } from "../src/campaign-http.js"
@@ -23,6 +24,18 @@ import { createSignedFetch } from "../src/signed-fetch.js"
 import { createResearchHandler, NETWORK, PRICE, TOPIC } from "../src/service.js"
 import { openStore } from "../src/store.js"
 import { openRewards } from "../src/rewards.js"
+import { connectAgent, registrationLink, signedResponse } from "../web/participant-self.js"
+
+function browserWallet(account: ReturnType<typeof privateKeyToAccount>) {
+  return {
+    async request({ method, params }: { method: string; params?: string[] }) {
+      if (method === "eth_accounts" || method === "eth_requestAccounts") return [account.address]
+      assert.equal(method, "personal_sign")
+      assert.equal(params?.[1], account.address)
+      return account.signMessage({ message: { raw: params![0] as Hex } })
+    },
+  }
+}
 
 const rewardFunding = { wallet: "0x1111111111111111111111111111111111111111", block: 10n, balance: 1_000_000n } as const
 
@@ -113,7 +126,7 @@ async function fixture(t: TestContext, file = ":memory:") {
   const wrongProvider = encodeAbiParameters([{ type: "address" }], [accounts[3].address])
   const selectors = Object.fromEntries([
     "isVerifiedAgent(bytes32)", "getAgentId(bytes32)", "isProofFresh(uint256)", "proofExpiresAt(uint256)",
-    "getHumanNullifier(uint256)", "getProofProvider(uint256)", "selfProofProvider()",
+    "getHumanNullifier(uint256)", "getProofProvider(uint256)", "selfProofProvider()", "agentNonces(address)",
   ].map((signature) => [toFunctionSelector(signature), signature]))
   function rpcResponse(call: { id: number; method: string; params?: [{ to: Address; data: string }] }) {
     const data = call.params?.[0]?.data ?? ""
@@ -129,6 +142,7 @@ async function fixture(t: TestContext, file = ":memory:") {
     if (selector === "proofExpiresAt(uint256)") result = uint(BigInt(Math.floor(Date.now() / 1000) + 3600))
     if (selector === "getProofProvider(uint256)") result = agentId === 4 ? wrongProvider : provider
     if (selector === "selfProofProvider()") result = provider
+    if (selector === "agentNonces(address)") result = uint(7n)
     if (selector === "getHumanNullifier(uint256)") {
       calls.nullifier++
       assert.equal(call.params?.[0].to.toLowerCase(), "0xac3df9abf80d0f5c020c06b04cced27763355944")
@@ -205,13 +219,57 @@ async function fixture(t: TestContext, file = ":memory:") {
       buy: () => wrapFetchWithPayment(sign[0], client)(url, { method: "POST", body }),
     }
   }
-  return { admin, send, sign, create, submit, report, calls, campaigns, rewards,
+  return { admin, send, sign, create, submit, report, calls, campaigns, rewards, accounts,
+    browserRegistry: createPublicClient({ chain: celo, transport: http(rpcUrl) }),
     rewardBalance(value: bigint) { rewardBalance = value },
     settlement(value: typeof settlement) { settlement = value },
     confirmations(value: boolean) { confirmations = value },
     registryAvailable(value: boolean) { registryAvailable = value },
   }
 }
+
+test("browser wallet creates the same locally signed Self QR handoff as the pinned SDK", async (t) => {
+  const f = await fixture(t)
+  const key = generatePrivateKey()
+  const account = privateKeyToAccount(key)
+  const wallet = browserWallet(account)
+  assert.equal(await connectAgent(wallet), account.address)
+  const handoff = await registrationLink(wallet, account.address, f.browserRegistry)
+  const url = new URL(handoff.url)
+  assert.equal(url.origin + url.pathname, "https://agent-api.self.xyz/cli/register")
+  const payload = JSON.parse(Buffer.from(url.searchParams.get("payload")!, "base64url").toString())
+  assert.equal(payload.chainId, 42220)
+  assert.equal(payload.operation, "register")
+  assert.equal(payload.mode, "wallet-free")
+  assert.equal(payload.humanIdentifier, account.address)
+  assert.equal(payload.expiresAt, handoff.expiresAt)
+  assert.deepEqual(payload.disclosures, {})
+  const signature = await signRegistrationChallenge(key, {
+    humanIdentifier: account.address, chainId: 42220, registryAddress: payload.registryAddress, nonce: 7,
+  })
+  assert.equal(payload.userDefinedData, buildWalletFreeRegisterUserDataAscii({ agentAddress: account.address, signature }))
+  assert(!handoff.url.includes(key))
+})
+
+test("browser wallet signs accepted feedback and the campaign rejects replay, tampering and duplicate humans", async (t) => {
+  const f = await fixture(t)
+  const campaign = await f.create()
+  await f.admin(`/campaigns/${campaign}/state`, { state: "open" })
+  const url = `${base}/campaigns/${campaign}/responses`
+  const body = JSON.stringify({ responseId: randomUUID(), answers: ["Good", "Fresh"] })
+  const [first, second] = f.accounts
+  const request = await signedResponse(browserWallet(first), first.address, url, body)
+  assert.equal((await f.send(url, { ...request, body: body.replace("Good", "Fair") })).status, 401)
+  assert.equal((await f.send(url, request)).status, 200)
+  assert.equal((await f.send(url, request)).status, 401)
+  const duplicate = await signedResponse(browserWallet(second), second.address, url, JSON.stringify({
+    responseId: randomUUID(), answers: ["Second", "Same human"],
+  }))
+  const rejected = await f.send(url, duplicate)
+  assert.equal(rejected.status, 409)
+  assert.equal((await rejected.json()).error, "duplicate_human")
+  assert.equal(f.rewards.ledger(campaign).length, 1)
+})
 
 test("campaign lifecycle and ledger require operator authorization", async (t) => {
   const f = await fixture(t)

@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=24.0.0" },
   "scripts": {
-    "seller": "node --env-file-if-exists=.env --import tsx src/seller.ts",
+    "seller": "npm run build && node --env-file-if-exists=.env dist/src/seller.js",
     "buyer": "node --env-file-if-exists=.env --import tsx src/buyer.ts",
     "participate": "node --env-file-if-exists=.env --import tsx src/participant.ts",
     "build": "node --check web/app.js && tsc -p tsconfig.build.json && node scripts/build-web.mjs",
@@ -22,9 +22,10 @@
   },
   "devDependencies": {
     "@types/node": "24.10.0",
+    "esbuild": "0.25.12",
+    "jsqr": "1.4.0",
     "tsx": "4.20.6",
     "typescript": "5.9.3"
   },
   "overrides": { "ws": "8.23.0" }
 }
-

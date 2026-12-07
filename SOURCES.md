@@ -23,6 +23,10 @@ $env:BUYER_KEY_FILE = $agentKey
 
 Self requests sign the actual method, path and unchanged body. The deployed probe and campaign verifiers both override the SDK's default agent-count cap with `.sybilLimit(0)`. Freshness, Self-provider and replay checks still apply. Campaign submissions resolve the registry nullifier separately because the pinned verifier does not fetch it with the cap disabled. [Pinned SDK verifier](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/SelfAgentVerifier.ts) · [HumanSignal configuration](src/seller.ts#L47)
 
+### Browser participant flow (H5.2 and H5.3)
+
+The flow uses a participant-controlled browser wallet. For an unregistered wallet, it reads the current registry nonce, requests the pinned SDK's wallet-free EIP-191 registration signature, and sends the public handoff payload to Self's official PNG route. The browser uses the universal link embedded in that QR for mobile handoff. The hosted REST registration alternative generates a secp256k1 key on the Self service in wallet-free mode, so HumanSignal uses the locally signed handoff. An already registered wallet can connect directly if its Self proof is fresh. The wallet also signs the unchanged feedback request body. HumanSignal never receives its key or identity document. Genuine participant verification is pending. [Official QR route](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/app/app/cli/register/route.ts) · [Official REST implementation](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/app/app/api/agent/register/route.ts) · [Browser client](web/participant-self.ts)
+
 ## Celo, x402 and project identity
 
 - **Network:** Celo mainnet `42220` (`eip155:42220`). HumanSignal uses v2 exact and Celo USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, six decimals. The 0.01 USDC quote is 10,000 base units. Keep testnet and mainnet balances separate. [Celo x402 documentation](https://docs.celo.org/build/agents/x402) · [Application terms](src/service.ts#L9)
