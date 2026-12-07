@@ -15,11 +15,21 @@ const pageTitle = knownPage?.querySelector("h1")?.textContent
 if (pageTitle && currentPage !== "/") document.title = pageTitle + " — HumanSignal"
 
 const menu = document.querySelector(".nav-toggle")
-menu.hidden = false
+const mobileNavigation = matchMedia("(max-width: 650px)")
 function setMenu(expanded) {
   menu.setAttribute("aria-expanded", String(expanded))
-  byId("navigation").classList.toggle("menu-open", expanded)
+  const navigation = byId("navigation")
+  navigation.hidden = mobileNavigation.matches && !expanded
+  navigation.classList.toggle("menu-open", expanded)
 }
+function resizeNavigation() {
+  menu.hidden = !mobileNavigation.matches
+  byId("mobile-open-app").hidden = !mobileNavigation.matches
+  byId("header-open-app").hidden = mobileNavigation.matches
+  setMenu(false)
+}
+mobileNavigation.addEventListener("change", resizeNavigation)
+resizeNavigation()
 menu.addEventListener("click", () => {
   setMenu(menu.getAttribute("aria-expanded") !== "true")
 })
@@ -745,7 +755,11 @@ if (currentPage === "/workspace") setupWorkspace()
 if (currentPage === "/business") setupWorkspace(true)
 if (currentPage === "/participate") setupParticipant()
 if (currentPage === "/report") setupBuyer()
-if (currentPage === "/account") void import("/assets/account.js")
+if (currentPage === "/account") {
+  void import("/assets/account.js").catch(() => {
+    notice("account-status", "Account tools could not load. Reload this page to try again.", "error")
+  })
+}
 if (currentPage === "/participate" && invitation && uuid.test(invitation)) {
   byId("header-open-app").href = "/account?campaign=" + encodeURIComponent(invitation)
   byId("mobile-open-app").href = byId("header-open-app").href

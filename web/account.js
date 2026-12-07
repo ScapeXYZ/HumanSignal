@@ -1,5 +1,3 @@
-import { agentStatus, connectAgent, loadSelfQr, registrationLink, signedResponse } from "/assets/participant-self.js"
-
 const byId = (id) => document.getElementById(id)
 const show = (id, visible) => { byId(id).hidden = !visible }
 const connect = byId("account-connect")
@@ -18,6 +16,31 @@ let refresh
 let qrUrl
 let wallet
 let login
+let walletClient
+let walletLoadAttempts = 0
+
+async function deadline(promise, message) {
+  let expiry
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => { expiry = setTimeout(() => reject(new Error(message)), 8000) }),
+    ])
+  } finally {
+    clearTimeout(expiry)
+  }
+}
+
+async function loadWalletClient() {
+  if (walletClient) return walletClient
+  const suffix = walletLoadAttempts++ === 0 ? "" : `?retry=${Date.now()}`
+  walletClient = await deadline(import("/assets/participant-self.js" + suffix),
+    "The wallet tools took too long to load. Try Verify with Self again.").catch((error) => {
+    if (error instanceof TypeError) throw new Error("Could not load the wallet tools. Try Verify with Self again.")
+    throw error
+  })
+  return walletClient
+}
 
 function status(message, error = false) {
   byId("account-status").textContent = message
@@ -48,6 +71,7 @@ function clearAccount() {
   byId("account-wallet").textContent = ""
   byId("account-agent").textContent = ""
   byId("account-history").replaceChildren()
+  document.body.classList.remove("account-signed-in")
   show("account-content", false)
   show("account-entry", true)
 }
@@ -107,6 +131,7 @@ function render(account) {
   }
   show("account-entry", false)
   show("account-content", true)
+  document.body.classList.add("account-signed-in")
   status("")
   clearTimeout(refresh)
   refresh = setTimeout(() => loadAccount(attempt), Math.max(0, account.expiresAt - Date.now()))
@@ -116,9 +141,10 @@ async function loadAccount(current) {
   try {
     const account = await api("/ui/account")
     if (current !== attempt) return
+    show("account-reload", false)
     if (!account) { reset(); status(""); return }
     if (typeof provider?.request === "function") {
-      const accounts = await provider.request({ method: "eth_accounts" }).catch(() => [])
+      const accounts = await deadline(provider.request({ method: "eth_accounts" }), "Could not check your connected wallet.")
       if (current !== attempt) return
       if (accounts?.[0]?.toLowerCase() !== account.wallet) {
         await disconnect("Your wallet changed. Verify with Self to continue.")
@@ -130,6 +156,7 @@ async function loadAccount(current) {
     if (current === attempt) {
       reset()
       status("Could not check your account right now. Try again.", true)
+      show("account-reload", true)
     }
   }
 }
@@ -142,7 +169,7 @@ async function authenticate(current, account) {
   })
   if (current !== attempt) return
   const endpoint = "/ui/account/login"
-  const request = await signedResponse(provider, account, endpoint, body)
+  const request = await walletClient.signedResponse(provider, account, endpoint, body)
   if (current !== attempt) return
   login = api(endpoint, request)
   try {
@@ -160,7 +187,7 @@ function poll(current, account, expiresAt) {
       return
     }
     let result
-    try { result = await agentStatus(account) } catch {}
+    try { result = await walletClient.agentStatus(account) } catch {}
     if (current !== attempt) return
     if (result?.state === "verified") {
       try { await authenticate(current, account) }
@@ -181,10 +208,13 @@ connect.addEventListener("click", async () => {
   show("account-cancel", true)
   status("Connect your wallet to check Self verification.")
   try {
-    const account = await connectAgent(provider)
+    if (typeof provider?.request !== "function") throw new Error("Open this page in your mobile wallet browser.")
+    const client = await loadWalletClient()
+    if (current !== attempt) return
+    const account = await client.connectAgent(provider)
     if (current !== attempt) return
     wallet = account.toLowerCase()
-    const result = await agentStatus(account)
+    const result = await client.agentStatus(account)
     if (current !== attempt) return
     if (result.state === "verified") {
       await authenticate(current, account)
@@ -192,9 +222,9 @@ connect.addEventListener("click", async () => {
     }
     if (result.state !== "unregistered") throw new Error("This Self proof is not eligible. Check it in the Self app.")
     status("Approve the Self registration message in your wallet.")
-    const handoff = await registrationLink(provider, account)
+    const handoff = await client.registrationLink(provider, account)
     if (current !== attempt) return
-    const qr = await loadSelfQr(handoff.url)
+    const qr = await client.loadSelfQr(handoff.url)
     if (current !== attempt) return
     if (Date.now() >= handoff.expiresAt) throw new Error("The Self link expired. Try again.")
     qrUrl = URL.createObjectURL(qr.png)

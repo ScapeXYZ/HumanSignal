@@ -62,7 +62,12 @@ export function createWebHandler(options: WebOptions) {
     if (pages.has(pathname) || assets.has(pathname)) {
       if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" })
       const [file, contentType] = assets.get(pathname) ?? ["index.html", "text/html; charset=utf-8"]
-      const bytes = request.method === "HEAD" ? null : new Uint8Array(readFileSync(new URL(`../web/${file}`, import.meta.url)))
+      const asset = new URL(`../web/${file}`, import.meta.url)
+      const page = pathname === "/business" ? "/workspace" : pathname
+      const bytes = request.method === "HEAD" ? null : pages.has(pathname)
+        ? readFileSync(asset, "utf8").replace(/<section data-page="([^"]+)"([^>]*)>/g, (_, route, attrs) =>
+          `<section data-page="${route}"${attrs.replace(/ hidden$/, "")}${route === page ? "" : " hidden"}>`)
+        : new Uint8Array(readFileSync(asset))
       return new Response(bytes, { headers: {
         "content-type": contentType,
         "content-security-policy": pathname === "/participate" || pathname === "/account" ? participantPolicy : policy,
