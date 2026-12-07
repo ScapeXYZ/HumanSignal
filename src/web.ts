@@ -9,6 +9,7 @@ const assets = new Map([
   ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/assets/participant-self.js", ["participant-self.js", "text/javascript; charset=utf-8"]],
   ["/assets/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/assets/geist.woff2", ["geist.woff2", "font/woff2"]],
   ["/assets/rice.jpg", ["rice.jpg", "image/jpeg"]],
 ])
 const cookieName = "humansignal_operator"
@@ -17,7 +18,7 @@ const loginAttemptsPerMinute = 5
 const loginWindowMs = 60_000
 export const WEB_CONTROL_BODY_BYTES = 1024
 const operatorRoute = /^\/ui\/operator(\/campaigns(?:\/([^/]+)(?:\/(state))?)?)$/
-const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 const participantPolicy = policy.replace("img-src 'self'", "img-src 'self' blob:")
   .replace("connect-src 'self'", "connect-src 'self' https://forno.celo.org https://agent-api.self.xyz")
 

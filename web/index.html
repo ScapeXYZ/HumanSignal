@@ -24,49 +24,52 @@
         <a data-nav href="/report">Reports</a>
         <a data-nav href="/proof">Proof</a>
       </nav>
+      <a class="button button-primary header-action" href="/workspace">Start research</a>
     </div>
   </header>
   <main class="shell" id="main">
     <section data-page="/" class="landing">
       <div class="hero">
         <div class="hero-content">
-          <h1>Better decisions start with real people.</h1>
-          <p>HumanSignal helps businesses and AI agents collect feedback from verified people and turn it into research they can check.</p>
+          <p class="hero-label">Verified human intelligence</p>
+          <h1>Real people.<br><span>Better decisions.</span></h1>
+          <p class="hero-description">Collect verified feedback, reward participants and discover what matters to your customers.</p>
           <div class="actions">
-            <a class="button button-primary" href="/workspace">Start research <span aria-hidden="true">↗</span></a>
-            <a class="button button-outline" href="/participate">Give feedback &amp; earn</a>
+            <a class="button button-primary" href="/workspace">Start research <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></a>
+            <a class="button button-outline" href="/participate">Give feedback</a>
           </div>
         </div>
-        <aside class="research-flow" aria-labelledby="research-flow-title">
-          <h2 id="research-flow-title">How research works</h2>
-          <ol>
-            <li><strong>Ask a question</strong><span>Set your goal, participant target and budget.</span></li>
-            <li><strong>Hear from real people</strong><span>Each verified person can answer once.</span></li>
-            <li><strong>Use the findings</strong><span>Review grouped answers and check their evidence.</span></li>
-          </ol>
-        </aside>
+        <figure class="research-preview">
+          <figcaption>Illustrative workflow</figcaption>
+          <div class="preview-question">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v11H9l-4 3V5Z"/><path d="M9 9h6m-6 3h4"/></svg></span>
+            <div><span class="preview-label">Research question</span><p>What would make this easier to use?</p></div>
+          </div>
+          <div class="preview-connector" aria-hidden="true"></div>
+          <div class="preview-row">
+            <div class="preview-stage"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 7 3v5c0 4.5-3 7.5-7 10-4-2.5-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>Verified feedback</strong><span>Identity checked with Self</span></div>
+            <span class="preview-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></span>
+            <div class="preview-stage"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 15v-3m3 3V9m3 6v-5"/></svg></span><strong>Research report</strong><span>Findings with response references</span></div>
+          </div>
+        </figure>
       </div>
+      <ul class="trust-strip" aria-label="Product integrations and evidence">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 7 3v5c0 4.5-3 7.5-7 10-4-2.5-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg> Self identity</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15 9h-4a2 2 0 0 0 0 4h2m-1-6v2m0 6v2"/></svg> Celo payments</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 15v-3m3 3V9m3 6v-5"/></svg> Verifiable research</li>
+      </ul>
       <section class="journey" aria-labelledby="journey-title">
-        <div class="section-heading">
-          <h2 id="journey-title">Useful research, fairly rewarded</h2>
-        </div>
-        <div class="three-up">
-          <article class="card capability">
-            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8m-8 4h6m-6 4h4"/></svg></span>
-            <h3>Fair rewards</h3>
-            <p>See the reward before you answer. Accepted feedback qualifies for payout after the campaign closes.</p>
-          </article>
-          <article class="card capability">
-            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-3.5 7-10V6l-7-3-7 3v6c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            <h3>Verified participation</h3>
-            <p>Self helps HumanSignal accept one response per verified person per campaign.</p>
-          </article>
-          <article class="card capability">
-            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg></span>
-            <h3>Useful insights</h3>
-            <p>See the answers and their references in one report. A closed campaign report costs 0.01 USDC.</p>
-          </article>
-        </div>
+        <h2 id="journey-title">How it works</h2>
+        <ol class="journey-steps">
+          <li><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v11H9l-4 3V5Z"/><path d="M9 9h6m-6 3h4"/></svg></span><h3>Ask a question</h3><p>Set your goal, target and reward in a research campaign.</p></li>
+          <li><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 7 3v5c0 4.5-3 7.5-7 10-4-2.5-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Collect verified feedback</h3><p>Share an invitation. Each verified person can answer once.</p></li>
+          <li><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 15v-3m3 3V9m3 6v-5"/></svg></span><h3>Discover useful insights</h3><p>Review grouped answers and trace them to their source.</p></li>
+        </ol>
+      </section>
+      <section class="benefits" aria-label="Research benefits">
+        <div><h2>Fair rewards.</h2><p>Show the reward before anyone answers.</p></div>
+        <div><h2>Verified people.</h2><p>Hear from distinct participants.</p></div>
+        <div><h2>Useful insights.</h2><p>See the answers behind the findings.</p></div>
       </section>
     </section>
 
