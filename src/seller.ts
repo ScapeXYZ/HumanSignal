@@ -44,7 +44,7 @@ const facilitator = new HTTPFacilitatorClient({
 })
 const payment = new x402ResourceServer(facilitator).register(NETWORK, new ExactEvmScheme())
 await payment.initialize()
-const verifier = SelfAgentVerifier.create().network("mainnet").maxAge(300_000).build()
+const verifier = SelfAgentVerifier.create().network("mainnet").maxAge(300_000).sybilLimit(0).build()
 const campaignVerifier = SelfAgentVerifier.create().network("mainnet").rpc(rpc).maxAge(300_000)
   .cacheTtl(0).requireSelfProvider(true).replayProtection(true).sybilLimit(0).build()
 const adminToken = process.env.CAMPAIGN_ADMIN_TOKEN

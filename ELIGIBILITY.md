@@ -58,6 +58,21 @@ The team controlled both wallets for this paid Celo snapshot probe. This evidenc
 | Receipt | Independent Celo RPC confirmed success. USDC log `38` emitted `AuthorizationUsed` for the payer and nonce `0xd87e4204072273c89b588a2160fd21d78719da0e26868d315524bec72642cb44`. The adjacent USDC log `39` emitted `Transfer` from that payer to the listed PayTo for `10000` base units. |
 | Self identity verification | The probe invokes Self Agent ID verification for the signed HTTP request before x402. [Request verification, src/service.ts line 74](https://github.com/ScapeXYZ/HumanSignal./blob/ab7c6f606100816ba7ceb6f4cdc0ccb1857f0180/src/service.ts#L74) · [Mainnet Self verifier call, src/seller.ts line 58](https://github.com/ScapeXYZ/HumanSignal./blob/ab7c6f606100816ba7ceb6f4cdc0ccb1857f0180/src/seller.ts#L58) |
 
+### Unpaid production integration proof
+
+The deployed Celo snapshot probe accepted a Self-signed request from the team-controlled Agent ID `280` after the probe adopted the campaign verifier's agent-count setting, `.sybilLimit(0)`. The probe retains signature freshness, Self proof-provider verification and replay protection. Campaign participation still enforces one accepted response per verified human per campaign.
+
+| Field | Verified result |
+|---|---|
+| Public resource | [HumanSignal integration probe](https://humansignal.isholadigital.tech/research) |
+| HTTP sequence | Unsigned `401` with no payment challenge, then Self-verified `402` with an x402 v2 quote |
+| Probe request UUID | `f987bdbe-da2b-4308-8e02-1e86a71a717f` |
+| Buyer | Self Agent ID `280`, wallet `0x6F028ad68C888845B06f70033d7797a186811F77` |
+| Quoted network and amount | Celo mainnet `eip155:42220`, `0.01 USDC` (`10000` base units) at `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` |
+| Quoted PayTo | `0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815`, matching the Loops draft |
+
+The proof stopped at the quote. It created no payment authorization or settlement and provides no evidence of an independent customer purchase or a completed research campaign. Final Loops PayTo enrollment remains pending.
+
 ### Proof procedure
 
 Register/confirm the exact intended PayTo in the Loops HumanSignal entry and copy it from the dashboard. Set the same `SELLER_PAY_TO` in the deployed seller and buyer environments. The proof compares both addresses and verifies the amount, token and PayTo in the signed-path challenge. Keep the facilitator key server-only. One paid report needs 0.01 mainnet USDC in the Self agent wallet and one facilitator credit. The facilitator pays settlement gas. [Celo facilitator guide](https://docs.celo.org/build/agents/x402#get-started-with-the-celo-facilitator)
