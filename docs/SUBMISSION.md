@@ -110,3 +110,9 @@ The published deadline is **December 7 at 09:00 UTC / 10:00 WAT**. Judging weigh
 - [ ] **H6.3A — Live same-human duplicate rejection.** Where two genuine verified agents owned by the same consenting human are available, demonstrate one accepted response and one `409 duplicate_human` in an approved campaign. Keep personal details and raw responses private. The existing fixture test is separate evidence.
 - [ ] **H4.3A — Modified report rejection.** Demonstrate the existing independent verifier accepting the original report and rejecting a modified copy against the same commitment evidence. Label offline fixture evidence and live anchor evidence accurately.
 - [ ] **H6.6 — Genuine customer outcome.** With the customer's consent, document the job completed, their feedback and one measurable outcome. Record who supplied the evidence and distinguish observations from claims about broader traction.
+
+## Post-submission judge demo
+
+The [public demo](https://humansignal.isholadigital.tech/demo) runs read-only checks without a wallet. It checks the current Self registry entry and public proof page and reads the original ERC-8004 and team-controlled x402 receipts. The walkthrough is illustrative and creates no records.
+
+Future Self access requirement: after the user chooses Verify with Self, offer a genuine desktop QR or mobile handoff, complete identity verification, then securely connect and bind the wallet before granting account access. Confirm official SDK support for that order and cryptographic binding before implementation. The deployed flow stays wallet-first.

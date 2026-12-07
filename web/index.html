@@ -20,7 +20,7 @@
       <button class="nav-toggle button button-outline" type="button" aria-controls="navigation" aria-expanded="false" hidden>Menu</button>
       <nav id="navigation" aria-label="Main navigation">
         <a data-nav href="/">Home</a>
-        <a data-nav href="/demo">Demo</a>
+        <a data-nav href="/demo">Open demo</a>
         <a href="/#how-it-works">Research</a>
         <a data-nav href="/participate">Participate</a>
         <a data-nav href="/report">Reports</a>
@@ -40,6 +40,7 @@
           <div class="actions">
             <a class="button button-primary" href="/account">Open app <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></a>
             <a class="button button-outline" href="/participate">Give feedback</a>
+            <a class="button button-outline" href="/demo">Open demo</a>
           </div>
         </div>
         <figure class="research-preview">
@@ -124,8 +125,8 @@
 
     <section data-page="/demo" class="app-page" hidden>
       <div class="page-heading demo-heading">
-        <h1>See HumanSignal work.</h1>
-        <p>Run public checks, inspect real Celo receipts, and explore what HumanSignal has verified.</p>
+        <h1>Verify HumanSignal yourself.</h1>
+        <p>Explore the platform, run live checks and independently verify our Celo integration.</p>
         <button id="run-demo" class="button button-primary" type="button">Run checks</button>
         <p id="demo-status" class="field-note" role="status" aria-live="polite">No wallet or payment required.</p>
       </div>
@@ -137,11 +138,16 @@
               <li data-check="service"><div><strong>Production service</strong><a href="/ui/demo">Public endpoint</a></div><div><span class="state">Not run</span><time></time></div></li>
               <li data-check="network"><div><strong>Celo mainnet · 42220</strong><a href="https://docs.celo.org/learn/network/overview">Network reference</a></div><div><span class="state">Not run</span><time></time></div></li>
               <li data-check="boundary"><div><strong>Unsigned research is denied</strong><a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/src/service.ts">Authorization source</a></div><div><span class="state">Not run</span><time></time></div></li>
+              <li data-check="proof"><div><strong>Public proof page</strong><a href="/proof">View proof</a></div><div><span class="state">Not run</span><time></time></div></li>
               <li data-check="publication"><div><strong>Published code and metadata</strong><a href="https://github.com/ScapeXYZ/HumanSignal.">Source</a> · <a href="https://raw.githubusercontent.com/ScapeXYZ/HumanSignal./main/agent.json">Agent metadata</a></div><div><span class="state">Not run</span><time></time></div></li>
             </ul>
           </section>
           <section class="card form-card side-card" aria-labelledby="demo-history">
-            <h2 id="demo-history">Historical Celo receipts</h2>
+            <h2 id="demo-history">Verified onchain</h2>
+            <ul class="demo-checks">
+              <li data-check="self"><div><strong>Self Agent ID 280</strong><a href="https://agent-api.self.xyz/api/agent/info/42220/280">Self registry evidence</a></div><div><span class="state">Not run</span><time></time></div></li>
+            </ul>
+            <h3>Integration evidence</h3>
             <p class="field-note">These checks read existing transactions. The settlement was a team-controlled integration test.</p>
             <ul class="demo-checks">
               <li data-check="registration"><div><strong>ERC-8004 registration · 10301</strong><a href="https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff">Registration receipt</a></div><div><span class="state">Not run</span><time></time></div></li>
@@ -150,7 +156,17 @@
           </section>
         </div>
         <div>
-          <section class="card form-card guidance-card" aria-labelledby="demo-self">
+          <section class="card form-card guidance-card" aria-labelledby="demo-explore">
+            <h2 id="demo-explore">Explore HumanSignal</h2>
+            <p class="field-note">Illustrative walkthrough. These steps open explanations and create no records.</p>
+            <div class="faq-list">
+              <details><summary>Create a campaign</summary><p>An approved business sets its questions, participant target, reward and USDC budget.</p></details>
+              <details><summary>Collect verified feedback</summary><p>Participants open an invitation, verify with Self and sign their answers. Each verified person can submit one accepted response per campaign.</p></details>
+              <details><summary>Allocate rewards</summary><p>After the campaign closes, accepted responses become eligible for the configured reward. Payout currently requires operator approval.</p></details>
+              <details><summary>Review research</summary><p>A closed campaign generates a report with response references and limitations. An eligible buyer can purchase access through x402.</p></details>
+            </div>
+          </section>
+          <section class="card form-card side-card" aria-labelledby="demo-self">
             <h2 id="demo-self">How Self sign-in works</h2>
             <p class="field-note">Wallet-first walkthrough. Expanding a step only shows an explanation.</p>
             <div class="faq-list">
@@ -162,10 +178,12 @@
             <p class="field-note">Backlog: assess a secure QR-first, wallet-after flow.</p>
           </section>
           <section class="card form-card side-card" aria-labelledby="demo-evidence">
-            <h2 id="demo-evidence">What the evidence shows</h2>
+            <h2 id="demo-evidence">Validation status</h2>
             <p><strong>Mainnet:</strong> registration and a team-controlled x402 settlement. <a href="/proof">Public proof</a></p>
             <p><strong>Offline:</strong> campaign uniqueness, payouts, and integrity safeguards. <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/test/RESULTS.md">Test evidence</a></p>
             <p><strong>Pending:</strong> independent customer use and a live research campaign.</p>
+            <h3>Developer resources</h3>
+            <p><a href="https://github.com/ScapeXYZ/HumanSignal.">GitHub</a> &middot; <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/README.md">Documentation</a> &middot; <a href="https://raw.githubusercontent.com/ScapeXYZ/HumanSignal./main/agent.json">Agent metadata</a></p>
           </section>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { createPublicClient, http, parseAbi, parseEventLogs } from "viem"
 import { celo } from "viem/chains"
-import { matchesPaymentReceipt } from "./celo.js"
+import { createCeloEvidence, matchesPaymentReceipt } from "./celo.js"
 import { json } from "./service.js"
 
 const registry = "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432"
@@ -44,10 +44,12 @@ export function createDemoHandler(options: {
   rpc: string
   research(request: Request): Promise<Response>
   fetchPublic?: typeof fetch
+  eligibleSelf?: ReturnType<typeof createCeloEvidence>["eligibleAccount"]
   client?: Pick<ReturnType<typeof publicClient>, "getChainId" | "getTransactionReceipt">
 }) {
   const client = options.client ?? publicClient(options.rpc)
   const fetchPublic = options.fetchPublic ?? fetch
+  const eligibleSelf = options.eligibleSelf ?? createCeloEvidence(options.rpc, 2500).eligibleAccount
   let cached: { until: number; checks: Result[] } | undefined
   let running: Promise<Result[]> | undefined
   async function run() {
@@ -71,6 +73,10 @@ export function createDemoHandler(options: {
           !response.headers.has("x-payment-required") && !response.headers.has("payment-response") &&
           body?.error === "self_authentication_required" && Object.keys(body).length === 1
       }),
+      result("self", async () => {
+        await requireCelo()
+        return eligibleSelf(owner, "280")
+      }),
       result("registration", async () => {
         await requireCelo()
         const receipt = await client.getTransactionReceipt({ hash: registration })
@@ -85,6 +91,11 @@ export function createDemoHandler(options: {
           transaction: settlement, payer: owner, payTo: "0x29eb3a22d8f95d70ce0f1dcbe2f7e8c82a59d815",
           nonce: "0xd87e4204072273c89b588a2160fd21d78719da0e26868d315524bec72642cb44",
         })
+      }),
+      result("proof", async () => {
+        const response = await fetchFixed(options.origin + "/proof", "HEAD")
+        if (response.status === 429 || response.status >= 500) throw Error("Public proof unavailable")
+        return response.ok && response.headers.get("content-type")?.startsWith("text/html") === true
       }),
       result("publication", async () => {
         const [code, manifest] = await Promise.all([fetchFixed(source, "HEAD"), fetchFixed(metadata, "GET")])

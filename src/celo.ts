@@ -40,9 +40,9 @@ export function matchesPaymentReceipt(
   })
 }
 
-export function createCeloEvidence(rpcUrl: string) {
+export function createCeloEvidence(rpcUrl: string, timeout = 10_000) {
   const client = createPublicClient({
-    chain: celo, transport: http(rpcUrl, { timeout: 10_000, retryCount: 0 }),
+    chain: celo, transport: http(rpcUrl, { timeout, retryCount: 0 }),
   })
 
   async function checkChain() {
