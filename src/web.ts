@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { isAddress, isHash, type Address, type Hash } from "viem"
 import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./service.js"
 import type { openStore } from "./store.js"
@@ -14,6 +14,7 @@ const assets = new Map([
   ["/assets/geist.woff2", ["geist.woff2", "font/woff2"]],
   ["/assets/rice.jpg", ["rice.jpg", "image/jpeg"]],
 ])
+const versionedAsset = /^\/assets\/([a-f0-9]{64})\/([\w.-]+)$/
 const cookieName = "humansignal_operator"
 const sessionSeconds = 8 * 60 * 60
 const loginAttemptsPerMinute = 5
@@ -25,7 +26,7 @@ const participantPolicy = policy.replace("img-src 'self'", "img-src 'self' blob:
   .replace("connect-src 'self'", "connect-src 'self' https://forno.celo.org https://agent-api.self.xyz")
 
 export function isWebPath(path: string) {
-  return pages.has(path) || assets.has(path) || path.startsWith("/ui/")
+  return pages.has(path) || assets.has(path) || versionedAsset.test(path) || path.startsWith("/ui/")
 }
 
 export interface PublicReceipt {
@@ -56,25 +57,33 @@ export function createWebHandler(options: WebOptions) {
   const cookieFlags = `Path=/; HttpOnly; SameSite=Strict${origin.startsWith("https:") ? "; Secure" : ""}`
   let session: { token: string; expires: number } | undefined
   const loginAttempts: number[] = []
+  const revisionFile = new URL("../web/asset-revision.txt", import.meta.url)
+  const revision = existsSync(revisionFile) ? readFileSync(revisionFile, "utf8").trim() : ""
 
   return async function handleWeb(request: Request) {
     const url = new URL(request.url)
     if (url.origin !== origin) return json(404, { error: "not_found" })
     const { pathname } = url
-    if (pages.has(pathname) || assets.has(pathname)) {
+    const versioned = versionedAsset.exec(pathname)
+    const staticAsset = assets.get(versioned ? `/assets/${versioned[2]}` : pathname)
+    if (versioned && (versioned[1] !== revision || !staticAsset)) return json(404, { error: "not_found" })
+    if (pages.has(pathname) || staticAsset) {
       if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" })
-      const [file, contentType] = assets.get(pathname) ?? ["index.html", "text/html; charset=utf-8"]
+      const [file, contentType] = staticAsset ?? ["index.html", "text/html; charset=utf-8"]
       const asset = new URL(`../web/${file}`, import.meta.url)
       const page = pathname === "/business" ? "/workspace" : pathname
       const bytes = request.method === "HEAD" ? null : pages.has(pathname)
         ? readFileSync(asset, "utf8").replace(/<section data-page="([^"]+)"([^>]*)>/g, (_, route, attrs) =>
           `<section data-page="${route}"${attrs.replace(/ hidden$/, "")}${route === page ? "" : " hidden"}>`)
+          .replace("<!-- account-entry -->", pathname === "/account"
+            ? `<script type="module" src="/assets/${revision ? revision + "/" : ""}account.js"></script>` : "")
         : new Uint8Array(readFileSync(asset))
       return new Response(bytes, { headers: {
         "content-type": contentType,
         "content-security-policy": pathname === "/participate" || pathname === "/account" ? participantPolicy : policy,
         "referrer-policy": "no-referrer",
-        "x-content-type-options": "nosniff", "cache-control": "no-cache",
+        "x-content-type-options": "nosniff",
+        "cache-control": versioned ? "public, max-age=31536000, immutable, no-transform" : "no-store, no-transform",
       } })
     }
 

@@ -837,11 +837,6 @@ if (currentPage === "/workspace") setupWorkspace()
 if (currentPage === "/business") setupWorkspace(true)
 if (currentPage === "/participate") setupParticipant()
 if (currentPage === "/report") setupBuyer()
-if (currentPage === "/account") {
-  void import("/assets/account.js").catch(() => {
-    notice("account-status", "Account tools could not load. Reload this page to try again.", "error")
-  })
-}
 if (currentPage === "/participate" && invitation && uuid.test(invitation)) {
   byId("header-open-app").href = "/account?campaign=" + encodeURIComponent(invitation)
   byId("mobile-open-app").href = byId("header-open-app").href
