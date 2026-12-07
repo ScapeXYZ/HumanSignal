@@ -1,4 +1,4 @@
-import { createPublicClient, getAddress, http, parseAbi, parseEventLogs, type TransactionReceipt } from "viem"
+import { createPublicClient, getAddress, http, pad, parseAbi, parseEventLogs, type Address, type TransactionReceipt } from "viem"
 import { celo } from "viem/chains"
 import { NETWORKS } from "@selfxyz/agent-sdk"
 import { PRICE, type TransferEvidence } from "./service.js"
@@ -9,6 +9,16 @@ export const paymentEvents = parseAbi([
 ])
 const selfNullifierAbi = parseAbi(["function getHumanNullifier(uint256 agentId) view returns (uint256)"])
 const selfRegistry = getAddress(NETWORKS.mainnet.registryAddress)
+const accountRegistry = {
+  address: selfRegistry,
+  abi: parseAbi([
+    "function getAgentId(bytes32) view returns (uint256)",
+    "function isVerifiedAgent(bytes32) view returns (bool)",
+    "function isProofFresh(uint256) view returns (bool)",
+    "function getProofProvider(uint256) view returns (address)",
+    "function selfProofProvider() view returns (address)",
+  ]),
+}
 
 export function matchesPaymentReceipt(
   receipt: Pick<TransactionReceipt, "status" | "transactionHash" | "logs">,
@@ -41,6 +51,18 @@ export function createCeloEvidence(rpcUrl: string) {
 
   return {
     checkChain,
+    async eligibleAccount(wallet: Address, expectedId: string) {
+      const key = pad(wallet)
+      const id = await client.readContract({ ...accountRegistry, functionName: "getAgentId", args: [key] })
+      if (id === 0n || String(id) !== expectedId) return false
+      const [valid, fresh, provider, self] = await Promise.all([
+        client.readContract({ ...accountRegistry, functionName: "isVerifiedAgent", args: [key] }),
+        client.readContract({ ...accountRegistry, functionName: "isProofFresh", args: [id] }),
+        client.readContract({ ...accountRegistry, functionName: "getProofProvider", args: [id] }),
+        client.readContract({ ...accountRegistry, functionName: "selfProofProvider" }),
+      ])
+      return valid && fresh && getAddress(provider) === getAddress(self)
+    },
     resolveNullifier(agentId: bigint) {
       return client.readContract({
         address: selfRegistry,

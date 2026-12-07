@@ -63,6 +63,17 @@ export function openRewards(db: DatabaseSync) {
   `
   const single = db.prepare(projection + " WHERE r.campaign_id=? AND r.response_id=?")
   const list = db.prepare(projection + " WHERE r.campaign_id=? ORDER BY r.response_id")
+  const accountHistory = db.prepare(`
+    SELECT r.campaign_id AS campaignId, r.response_id AS responseId, c.objective, r.amount,
+      CASE WHEN p.state='paid' AND p.paid_block IS NOT NULL THEN 'Paid'
+        WHEN p.state IN ('held','failed') THEN 'Under review'
+        WHEN r.status='eligible' THEN 'Approved' ELSE 'Pending' END AS status,
+      CASE WHEN p.state='paid' AND p.paid_block IS NOT NULL THEN p.tx_hash END AS "transaction"
+    FROM campaign_rewards r JOIN campaigns c ON c.id=r.campaign_id
+    JOIN campaign_responses a ON a.campaign_id=r.campaign_id AND a.id=r.response_id
+    LEFT JOIN reward_payouts p ON p.campaign_id=r.campaign_id AND p.response_id=r.response_id
+    WHERE r.recipient=? AND a.agent=? ORDER BY r.rowid DESC LIMIT 100
+  `)
   const claim = db.prepare(`
     INSERT INTO reward_payouts(campaign_id,response_id,wallet,nonce,state)
     VALUES (?,?,?,?,'reserved') ON CONFLICT DO NOTHING
@@ -85,6 +96,9 @@ export function openRewards(db: DatabaseSync) {
   }
   return {
     get,
+    accountHistory(wallet: Address) {
+      return accountHistory.all(wallet.toLowerCase(), wallet.toLowerCase())
+    },
     ledger(campaignId: string) {
       return list.all(campaignId) as unknown as Reward[]
     },

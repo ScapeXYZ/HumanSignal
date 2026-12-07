@@ -4,9 +4,10 @@ import { isAddress, isHash, type Address, type Hash } from "viem"
 import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./service.js"
 import type { openStore } from "./store.js"
 
-const pages = new Set(["/", "/workspace", "/participate", "/report", "/proof"])
+const pages = new Set(["/", "/account", "/workspace", "/participate", "/report", "/proof"])
 const assets = new Map([
   ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/assets/account.js", ["account.js", "text/javascript; charset=utf-8"]],
   ["/assets/participant-self.js", ["participant-self.js", "text/javascript; charset=utf-8"]],
   ["/assets/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/assets/geist.woff2", ["geist.woff2", "font/woff2"]],
@@ -39,6 +40,7 @@ interface WebOptions {
   password?: string
   campaign: (request: Request) => Promise<Response>
   verifyReceipt: (receipt: PublicReceipt) => Promise<boolean>
+  account?: (request: Request) => Promise<Response>
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest()
@@ -62,12 +64,15 @@ export function createWebHandler(options: WebOptions) {
       const bytes = request.method === "HEAD" ? null : new Uint8Array(readFileSync(new URL(`../web/${file}`, import.meta.url)))
       return new Response(bytes, { headers: {
         "content-type": contentType,
-        "content-security-policy": pathname === "/participate" ? participantPolicy : policy,
+        "content-security-policy": pathname === "/participate" || pathname === "/account" ? participantPolicy : policy,
         "referrer-policy": "no-referrer",
         "x-content-type-options": "nosniff", "cache-control": "no-cache",
       } })
     }
 
+    if (pathname === "/ui/account" || pathname.startsWith("/ui/account/")) {
+      return options.account ? options.account(request) : json(404, { error: "not_found" })
+    }
     if (url.search) return json(404, { error: "not_found" })
     const mutates = request.method !== "GET"
     if (mutates && request.headers.get("origin") !== origin) return json(403, { error: "origin_required" })

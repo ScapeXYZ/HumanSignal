@@ -657,3 +657,8 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 if (currentPage === "/workspace") setupWorkspace()
 if (currentPage === "/participate") setupParticipant()
 if (currentPage === "/report") setupBuyer()
+if (currentPage === "/account") void import("/assets/account.js")
+if (currentPage === "/participate" && invitation && uuid.test(invitation)) {
+  byId("header-open-app").href = "/account?campaign=" + encodeURIComponent(invitation)
+  byId("mobile-open-app").href = byId("header-open-app").href
+}

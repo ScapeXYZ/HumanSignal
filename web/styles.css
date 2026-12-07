@@ -46,6 +46,14 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 #navigation a:not(.button) { font-size: .9rem; white-space: nowrap; text-decoration: none; color: var(--muted); font-weight: 600; }
 #navigation a:hover, #navigation a[aria-current="page"]:not(.button) { color: var(--green); text-decoration: underline; text-underline-offset: .35em; }
 .button.nav-toggle { display: none; }
+.mobile-open-app { display: none; }
+.account-entry { max-width: 32rem; margin-inline: auto; }
+.account-entry h1 { font-size: clamp(1.5rem, 5vw, 2.35rem); }
+.account-notice { max-width: 47rem; margin-inline: auto; }
+.account-nav { margin-bottom: 1rem; }
+.account-profile { max-width: 47rem; margin-inline: auto; }
+.account-reward { border-top: 1px solid var(--line); padding-block: .75rem; }
+.account-entry .participant-qr img { border: 1px solid var(--line); border-radius: .5rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid transparent; padding: .65rem 1rem; border-radius: 8px; font-size: .91rem; line-height: 1.35; font-weight: 650; text-decoration: none; text-align: center; }
 .button-primary { color: white; background: linear-gradient(155deg, #097456, var(--green) 75%); }
 .button-primary:hover { background: var(--green-dark); }
@@ -198,6 +206,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .header-inner { position: relative; min-height: 64px; }
   .button.nav-toggle { display: inline-flex; }
   .button.header-action { display: none; }
+  .mobile-open-app { display: block; }
   #navigation { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 3; width: min(18rem, 100%); align-items: stretch; flex-direction: column; gap: .35rem; background: var(--card); padding: .6rem; border: 1px solid var(--line); border-radius: 9px; }
   #navigation.menu-open { display: flex; }
   #navigation a:not(.button) { min-height: 44px; padding: .6rem; }

@@ -14,6 +14,7 @@ import { CAMPAIGN_BODY_BYTES, createCampaignHandler } from "./campaign-http.js"
 import { createRewardChain } from "./reward-chain.js"
 import { openRewards } from "./rewards.js"
 import { createWebHandler, createWebReceiptVerifier, isWebPath, WEB_CONTROL_BODY_BYTES } from "./web.js"
+import { createAccountHandler } from "./account.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -66,10 +67,13 @@ const handleProbe = createResearchHandler({
   verifySelf: (input) => verifier.verify(input),
   research: evidence.research,
 })
+const campaigns = openCampaigns(database)
+const rewards = openRewards(database)
+const verifyCampaignSelf = (input: Parameters<typeof campaignVerifier.verify>[0]) => campaignVerifier.verify(input)
 const handleCampaign = createCampaignHandler({
   ...shared,
-  verifySelf: (input) => campaignVerifier.verify(input),
-  resolveNullifier: evidence.resolveNullifier, campaigns: openCampaigns(database), rewards: openRewards(database), adminToken,
+  verifySelf: verifyCampaignSelf,
+  resolveNullifier: evidence.resolveNullifier, campaigns, rewards, adminToken,
   rewardFunding: rewardWallet ? () => rewardChain.funding(rewardWallet as `0x${string}`) : undefined,
   // The resource server retries pending settlement and can discard the first known hash.
   settle: (payload, requirements) => facilitator.settle(payload, requirements),
@@ -77,6 +81,10 @@ const handleCampaign = createCampaignHandler({
 const handleWeb = createWebHandler({
   origin: resourceUrl.origin, operatorToken: adminToken, password: process.env.WEB_OPERATOR_PASSWORD,
   campaign: handleCampaign, verifyReceipt: createWebReceiptVerifier(shared.store, evidence.confirm),
+  account: createAccountHandler({
+    origin: resourceUrl.origin, store: shared.store, verifySelf: verifyCampaignSelf,
+    eligible: evidence.eligibleAccount, history: rewards.accountHistory,
+  }),
 })
 
 const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (input, output) => {
@@ -100,7 +108,8 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   let length = 0
   try {
     const url = new URL(rawUrl, resourceUrl)
-    const webControl = isWeb && (url.pathname === "/ui/session" || url.pathname === "/ui/receipt")
+    const webControl = isWeb && (url.pathname === "/ui/session" || url.pathname === "/ui/receipt" ||
+      url.pathname === "/ui/account" || url.pathname.startsWith("/ui/account/"))
     const maxBytes = isProbe ? MAX_BODY_BYTES : webControl ? WEB_CONTROL_BODY_BYTES : CAMPAIGN_BODY_BYTES
     for await (const chunk of input.iterator({ destroyOnReturn: false })) {
       length += chunk.length

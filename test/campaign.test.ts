@@ -70,6 +70,11 @@ test("campaign atomically distinguishes humans, isolates campaigns and freezes r
   assert.deepEqual(store.report(first), report)
   assert.equal(rewards.ledger(first).length, 2)
   assert.ok(rewards.ledger(first).every((reward) => reward.status === "eligible"))
+  const history = rewards.accountHistory("0xa")
+  assert.deepEqual(history.map((row) => ({ ...row })),
+    [{ campaignId: first, responseId: id, objective: "Test", amount: 50, status: "Approved", transaction: null }])
+  assert.equal(rewards.accountHistory("0xb").length, 1)
+  assert.equal(rewards.accountHistory("0xb")[0].campaignId, second)
   db.close()
 })
 
