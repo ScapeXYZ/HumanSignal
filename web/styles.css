@@ -58,6 +58,14 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .access-review-item .actions { margin-top: .6rem; }
 .access-review-item label { display: flex; align-items: flex-start; gap: .5rem; }
 .access-review-item input[type="checkbox"] { width: auto; margin-top: .25em; }
+#business-access-panel .campaign-fields, .access-review-item .campaign-fields {
+  grid-template-columns: minmax(6rem, .42fr) minmax(0, 1fr);
+}
+#business-access-panel .campaign-fields dd, .access-review-item .campaign-fields dd {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .account-entry .participant-qr img { border: 1px solid var(--line); border-radius: .5rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid transparent; padding: .65rem 1rem; border-radius: 8px; font-size: .91rem; line-height: 1.35; font-weight: 650; text-decoration: none; text-align: center; }
 .button-primary { color: white; background: linear-gradient(155deg, #097456, var(--green) 75%); }
