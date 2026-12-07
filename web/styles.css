@@ -47,7 +47,7 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 #navigation a:hover, #navigation a[aria-current="page"]:not(.button) { color: var(--green); text-decoration: underline; text-underline-offset: .35em; }
 .button.nav-toggle { display: none; }
 .mobile-open-app { display: none; }
-.account-signed-in #navigation, .account-signed-in .nav-toggle, .account-signed-in .header-action { display: none; }
+.account-signed-in #navigation, .account-signed-in .button.nav-toggle, .account-signed-in .header-action { display: none; }
 .account-entry { max-width: 34rem; margin-inline: auto; border-top: 3px solid var(--green); }
 .account-entry h1 { font-size: clamp(1.5rem, 5vw, 2.35rem); }
 .account-notice { max-width: 47rem; margin-inline: auto; }
