@@ -228,6 +228,28 @@ async function fixture(t: TestContext, file = ":memory:") {
   }
 }
 
+test("campaign overview returns real progress and budgets to operators only", async (t) => {
+  const f = await fixture(t)
+  const id = await f.create()
+  assert.equal((await f.admin("/campaigns", undefined, "invalid")).status, 401)
+  async function read() {
+    const response = await f.admin("/campaigns")
+    assert.equal(response.status, 200)
+    return (await response.json()).campaigns
+  }
+  assert.deepEqual(await read(), [{
+    id, objective: input.objective, state: "draft", target: input.target,
+    reward: input.reward, budget: input.budget, responseCount: 0,
+  }])
+  assert.equal((await f.admin(`/campaigns/${id}/state`, { state: "open" })).status, 200)
+  assert.equal((await f.submit(id, 0)).status, 200)
+  const [active] = await read()
+  assert.equal(active.state, "open")
+  assert.equal(active.responseCount, 1)
+  assert.equal((await f.admin(`/campaigns/${id}/state`, { state: "closed" })).status, 200)
+  assert.equal((await read())[0].state, "closed")
+})
+
 test("browser wallet creates the same locally signed Self QR handoff as the pinned SDK", async (t) => {
   const f = await fixture(t)
   const key = generatePrivateKey()

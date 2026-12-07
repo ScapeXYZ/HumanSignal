@@ -25,6 +25,7 @@ test("browser operator credentials authorize only the existing campaign routes a
     method: "POST", headers: { origin, cookie, "content-type": "application/json" }, body: "{}",
   })
   assert.equal((await create()).status, 401)
+  assert.equal((await send("/ui/operator/campaigns")).status, 401)
   const login = (site: string) => send("/ui/session", {
     method: "POST", headers: { origin: site, "content-type": "application/json" }, body: JSON.stringify({ password }),
   })
@@ -46,10 +47,14 @@ test("browser operator credentials authorize only the existing campaign routes a
   })
   assert.equal(crossOriginClose.status, 403)
   assert.equal(forwarded.length, 1)
+  await send("/ui/operator/campaigns", { headers: { cookie } })
+  assert.equal(forwarded[1].method, "GET")
+  assert.equal(forwarded[1].headers.get("authorization"), `Bearer ${operatorToken}`)
   assert.equal((await send("/ui/operator/campaigns/11111111-1111-4111-8111-111111111111/report", {
     method: "POST", headers: { cookie, origin },
   })).status, 404)
   await send("/ui/session", { method: "DELETE", headers: { origin, cookie } })
+  assert.equal((await send("/ui/operator/campaigns", { headers: { cookie } })).status, 401)
   assert.equal((await create(cookie)).status, 401)
 })
 

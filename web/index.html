@@ -18,10 +18,11 @@
       </a>
       <button class="nav-toggle button button-outline" type="button" aria-controls="navigation" aria-expanded="false" hidden>Menu</button>
       <nav id="navigation" aria-label="Main navigation">
+        <a data-nav href="/">Home</a>
+        <a data-nav href="/workspace">Research</a>
         <a data-nav href="/participate">Participate</a>
         <a data-nav href="/report">Reports</a>
         <a data-nav href="/proof">Proof</a>
-        <a data-nav class="button button-primary" href="/workspace">Workspace <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -29,44 +30,41 @@
     <section data-page="/" class="landing">
       <div class="hero">
         <div class="hero-content">
-          <h1>Real people.<br>Real insights.<br><em>Verifiable participation.</em></h1>
-          <p>Ask your customers a question, collect one answer per verified person, and turn what you learn into a report you can check.</p>
+          <h1>Better decisions start with real people.</h1>
+          <p>HumanSignal helps businesses and AI agents collect feedback from verified people and turn it into research they can check.</p>
           <div class="actions">
-            <a class="button button-primary" href="/workspace">Start a campaign <span aria-hidden="true">↗</span></a>
-            <a class="button button-outline" href="/proof">See the proof</a>
+            <a class="button button-primary" href="/workspace">Start research <span aria-hidden="true">↗</span></a>
+            <a class="button button-outline" href="/participate">Give feedback &amp; earn</a>
           </div>
         </div>
-        <figure class="hero-figure">
-          <img src="/assets/rice.jpg" alt="An illustrative bowl of cooked white rice beside an olive linen cloth" width="1280" height="853" fetchpriority="high">
-          <figcaption>
-            <div><p class="eyebrow">Temi Van pilot</p><p>How satisfied are customers with the rice after cooking it?</p></div>
-            <span class="state" data-state="pending">Planned</span>
-          </figcaption>
-        </figure>
+        <aside class="research-flow" aria-labelledby="research-flow-title">
+          <h2 id="research-flow-title">How research works</h2>
+          <ol>
+            <li><strong>Ask a question</strong><span>Set your goal, participant target and budget.</span></li>
+            <li><strong>Hear from real people</strong><span>Each verified person can answer once.</span></li>
+            <li><strong>Use the findings</strong><span>Review grouped answers and check their evidence.</span></li>
+          </ol>
+        </aside>
       </div>
       <section class="journey" aria-labelledby="journey-title">
         <div class="section-heading">
-          <h2 id="journey-title">From questions to evidence</h2>
-          <p>Three steps to better customer research.</p>
+          <h2 id="journey-title">Useful research, fairly rewarded</h2>
         </div>
         <div class="three-up">
           <article class="card capability">
             <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8m-8 4h6m-6 4h4"/></svg></span>
-            <h3>Run a campaign</h3>
-            <p>Choose what you want to learn, write your questions, and set a participant target and reward.</p>
-            <a class="text-link" href="/workspace">Open the workspace <span aria-hidden="true">→</span></a>
+            <h3>Fair rewards</h3>
+            <p>See the reward before you answer. Accepted feedback qualifies for payout after the campaign closes.</p>
           </article>
           <article class="card capability">
             <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-3.5 7-10V6l-7-3-7 3v6c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            <h3>Collect verified feedback</h3>
+            <h3>Verified participation</h3>
             <p>Self helps HumanSignal accept one response per verified person per campaign.</p>
-            <a class="text-link" href="/participate">See how to respond <span aria-hidden="true">→</span></a>
           </article>
           <article class="card capability">
             <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg></span>
-            <h3>Unlock the report</h3>
+            <h3>Useful insights</h3>
             <p>See the answers and their references in one report. A closed campaign report costs 0.01 USDC.</p>
-            <a class="text-link" href="/report">Find a report <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </section>
@@ -82,7 +80,12 @@
         <button class="button button-primary" type="submit">Sign in</button>
       </form>
       <div id="workspace-content" hidden>
-        <div class="workspace-actions"><button class="button button-outline" id="logout" type="button">Sign out</button></div>
+        <div class="workspace-actions actions"><a class="button button-primary" href="#create-campaign">New campaign</a><button class="button button-outline" id="logout" type="button">Sign out</button></div>
+        <section class="campaign-overview" aria-labelledby="campaign-overview-title">
+          <h2 id="campaign-overview-title">Your campaigns</h2>
+          <p id="campaign-list-status" class="field-note" role="status"></p>
+          <div id="campaign-list"></div>
+        </section>
         <div class="two-up workspace-grid">
           <form class="card form-card" id="create-campaign">
             <h2>New campaign</h2>
@@ -112,8 +115,8 @@
               <div class="actions">
                 <button id="open-campaign" class="button button-primary" type="button" hidden>Open campaign</button>
                 <button id="close-campaign" class="button button-primary" type="button" hidden>Close campaign</button>
-                <a id="participant-share" class="text-link" hidden>Participant link <span aria-hidden="true">↗</span></a>
-                <a id="report-share" class="text-link" hidden>Report page <span aria-hidden="true">↗</span></a>
+                <a id="participant-share" class="text-link" hidden>Share invitation <span aria-hidden="true">↗</span></a>
+                <a id="report-share" class="text-link" hidden>View report page <span aria-hidden="true">↗</span></a>
               </div>
             </section>
           </aside>
@@ -125,13 +128,19 @@
       <div class="page-heading"><h1>Share your feedback</h1><p>Open your invitation, verify with Self and send your answer.</p></div>
       <div class="two-up">
         <div>
-          <form class="card form-card" id="participant-search">
-            <h2>Find your campaign</h2>
+          <p id="participant-status" class="notice" role="status" aria-live="polite">Open the invitation your research organizer sent you.</p>
+          <details id="participant-lookup" class="card form-card">
+            <summary>Enter a campaign ID instead</summary>
+          <form class="form-card" id="participant-search">
             <label for="participant-id">Campaign ID</label>
             <input id="participant-id" name="campaign" required spellcheck="false" autocomplete="off">
             <button class="button button-primary" type="submit">Load campaign</button>
           </form>
-          <p id="participant-status" class="notice" role="status" aria-live="polite">Open your invitation link or enter its campaign ID.</p>
+          </details>
+          <section id="participant-preview" class="card form-card side-card" hidden aria-labelledby="preview-title">
+            <h2 id="preview-title">Your invitation</h2>
+            <div id="participant-summary"></div>
+          </section>
           <section class="card form-card side-card participant-verification" id="participant-verification" hidden>
             <div class="participant-heading">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 7 3v5c0 4.5-3 7.5-7 10-4-2.5-7-5.5-7-10V6l7-3Z M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -150,7 +159,6 @@
           </section>
           <form class="card form-card side-card" id="feedback-form" hidden>
             <h2>Campaign questions</h2>
-            <div id="participant-summary"></div>
             <div id="feedback-questions" class="form-stack"></div>
             <label class="participant-consent"><input type="checkbox" name="consent" required> I agree to take part and understand that report buyers may see my answers word for word.</label>
             <button class="button button-primary" type="submit">Sign and send feedback</button>
@@ -167,7 +175,7 @@
     </section>
 
     <section data-page="/report" class="app-page" hidden>
-      <div class="page-heading"><h1>Campaign reports</h1><p>Buy a closed campaign report with a verified Self agent, then open the saved report and check its receipt here.</p></div>
+      <div class="page-heading"><h1>Research reports</h1><p>Find a closed campaign and unlock its findings with a verified Self agent.</p></div>
       <div class="two-up">
         <div>
           <form class="card form-card" id="report-search">
@@ -190,16 +198,16 @@
           </div>
         </div>
         <div>
-          <section class="card form-card" aria-labelledby="open-report-title">
-            <h2 id="open-report-title">Open a saved report</h2>
+          <details class="card form-card">
+            <summary>View a purchased report</summary>
             <label for="report-file">Buyer output JSON file</label>
             <input id="report-file" type="file" accept=".json,application/json">
             <p class="field-note">The report stays in this tab. Only the receipt reference is sent for checking.</p>
             <p id="receipt-status" class="notice" role="status" aria-live="polite" hidden></p>
             <div id="report-preview" hidden></div>
-          </section>
-          <section class="card form-card side-card" aria-labelledby="integrity-heading">
-            <h2 id="integrity-heading">Check report integrity</h2>
+          </details>
+          <details class="card form-card side-card">
+            <summary>Independent integrity verification</summary>
             <p>Use the local H4.2 verifier with the report, its private opening, and the expected publisher and Celo transaction.</p>
             <details id="integrity-instructions">
               <summary>Show local verification command</summary>
@@ -213,21 +221,22 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
               <p class="field-note">Save the report object from this page. Obtain the opening privately from the publisher and keep both files outside the repository.</p>
               <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/REPORT_INTEGRITY.md">Verification guide <span aria-hidden="true">↗</span></a>
             </details>
-          </section>
+          </details>
         </div>
       </div>
     </section>
 
     <section data-page="/proof" class="app-page" hidden>
-      <div class="page-heading"><h1>What has been proven</h1><p>Track the difference between live integration evidence, tested features, and work still ahead.</p></div>
+      <div class="page-heading"><h1>Proof center</h1><p>Check the receipts and see which workflows still need a live test.</p></div>
       <div class="proof-list">
         <article class="card proof-card">
           <span class="state" data-state="closed">Mainnet verified</span>
-          <h2>Team integration probe</h2>
+          <h2>Team-controlled Celo integration</h2>
           <p>On Celo, a request without Self authentication received <code>401</code>. A verified request received <code>402</code>. The team paid 0.01 USDC and received <code>200</code> with the Celo snapshot.</p>
           <div class="actions">
             <a class="text-link" href="https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e">Settlement receipt <span aria-hidden="true">↗</span></a>
             <a class="text-link" href="https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff">ERC-8004 registration #10301 <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/ELIGIBILITY.md#unpaid-production-integration-proof">Production 401 → 402 proof</a>
           </div>
         </article>
         <article class="card proof-card">
@@ -238,15 +247,15 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
         </article>
         <article class="card proof-card">
           <span class="state" data-state="pending">Pending</span>
-          <h2>Temi Van customer pilot</h2>
-          <p>The pilot plans to ask three distinct Self-verified participants about the quality of rice after cooking. Genuine responses, participant payouts, an independent report purchase, final Loops PayTo enrollment, and live report anchoring remain pending.</p>
+          <h2>Make HumanSignal easier to use</h2>
+          <p>The approved plan is one usability question for one consenting tester, with a 0.10 USDC reward. Tester confirmation, phone verification and a live response are pending.</p>
           <a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal./blob/main/ELIGIBILITY.md">Evidence and eligibility notes <span aria-hidden="true">↗</span></a>
         </article>
       </div>
     </section>
     <noscript><p class="notice">Enable JavaScript to use campaign, report, and proof pages.</p></noscript>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="/">HumanSignal</a><p>Customer research with verifiable participation.</p><a class="text-link" href="/proof">Public evidence <span aria-hidden="true">↗</span></a></div></footer>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="/">HumanSignal</a><p>Customer research with verifiable participation.</p><a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal.">Developer documentation <span aria-hidden="true">↗</span></a></div></footer>
   <div class="toast" id="copy-status" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

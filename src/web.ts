@@ -120,7 +120,7 @@ export function createWebHandler(options: WebOptions) {
     if (!route || (route[2] && !UUID.test(route[2]))) return json(404, { error: "not_found" })
     if (!workspaceEnabled) return json(503, { error: "workspace_unconfigured" })
     if (!signedIn) return json(401, { error: "workspace_sign_in_required" })
-    const method = route[2] && !route[3] ? "GET" : "POST"
+    const method = route[2] && !route[3] || !route[2] && request.method === "GET" ? "GET" : "POST"
     if (request.method !== method) return json(405, { error: "method_not_allowed" })
     return options.campaign(new Request(new URL(route[1].toLowerCase(), origin), {
       method, headers: { authorization: `Bearer ${operatorToken}`, "content-type": "application/json" },

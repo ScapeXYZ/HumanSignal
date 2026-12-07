@@ -15,10 +15,18 @@ if (pageTitle && currentPage !== "/") document.title = pageTitle + " — HumanSi
 
 const menu = document.querySelector(".nav-toggle")
 menu.hidden = false
+function setMenu(expanded) {
+  menu.setAttribute("aria-expanded", String(expanded))
+  byId("navigation").classList.toggle("menu-open", expanded)
+}
 menu.addEventListener("click", () => {
-  const expanded = menu.getAttribute("aria-expanded") === "true"
-  menu.setAttribute("aria-expanded", String(!expanded))
-  byId("navigation").classList.toggle("menu-open", !expanded)
+  setMenu(menu.getAttribute("aria-expanded") !== "true")
+})
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    setMenu(false)
+    menu.focus()
+  }
 })
 
 function element(tag, text, className) {
@@ -145,11 +153,45 @@ function link(id, path, campaign) {
 
 function setupWorkspace() {
   let selected
+  let listVersion = 0
+  async function refreshCampaigns() {
+    const version = ++listVersion
+    const list = byId("campaign-list")
+    notice("campaign-list-status", "Loading campaigns…")
+    try {
+      const { campaigns } = await api("/ui/operator/campaigns")
+      if (version !== listVersion) return
+      list.replaceChildren()
+      notice("campaign-list-status", campaigns.length === 0 ? "No campaigns yet. Start with a draft." :
+        campaigns.length === 100 ? "Showing the 100 newest campaigns. Use a campaign ID to find an older one." : "")
+      for (const [state, label] of [["open", "Active"], ["draft", "Drafts"], ["closed", "Completed"]]) {
+        const rows = campaigns.filter((campaign) => campaign.state === state)
+        if (!rows.length) continue
+        const group = element("section", undefined, "campaign-group")
+        group.append(element("h3", label))
+        for (const campaign of rows) {
+          const button = element("button", undefined, "campaign-row")
+          button.type = "button"
+          button.append(element("strong", campaign.objective), element("span",
+            `${campaign.responseCount} of ${campaign.target} responses · ${usdc(campaign.budget)} budget`))
+          button.addEventListener("click", () => {
+            byId("operator-campaign-id").value = campaign.id
+            byId("operator-campaign-search").requestSubmit()
+          })
+          group.append(button)
+        }
+        list.append(group)
+      }
+    } catch (error) {
+      if (version === listVersion) notice("campaign-list-status", error.message, "error")
+    }
+  }
   function showSession(state) {
     visible("login-form", state.enabled && !state.signedIn)
     visible("workspace-content", state.signedIn)
     notice("workspace-status", !state.enabled ? messages.workspace_unconfigured :
       state.signedIn ? "" : "Sign in to manage campaigns.")
+    if (state.signedIn) void refreshCampaigns()
   }
   function showCampaign(campaign) {
     selected = campaign
@@ -174,6 +216,8 @@ function setupWorkspace() {
     loading(byId("logout"), true)
     try {
       await api("/ui/session", { method: "DELETE" })
+      listVersion++
+      byId("campaign-list").replaceChildren()
       selected = undefined
       byId("create-campaign").reset()
       byId("operator-campaign-search").reset()
@@ -198,6 +242,7 @@ function setupWorkspace() {
       reward: usdcAtomic(values.get("reward")), budget: usdcAtomic(values.get("budget")),
     } })
     showCampaign(campaign)
+    void refreshCampaigns()
     notice("workspace-status", "Draft created. Save the campaign ID to find it later.", "success")
   })
   formAction("operator-campaign-search", "workspace-status", "Looking up the campaign…", async (values) => {
@@ -215,6 +260,7 @@ function setupWorkspace() {
       try {
         const updated = await api(`/ui/operator/campaigns/${target}/state`, { method: "POST", data: { state } })
         if (selected?.id === target) showCampaign(updated)
+        void refreshCampaigns()
         notice("workspace-status", state === "open" ? "Campaign opened. Share the participant link." :
           "Campaign closed. Its report is available to buy.", "success")
       } catch (error) {
@@ -384,8 +430,11 @@ function setupParticipant() {
     selected = undefined
     visible("feedback-form", false)
     visible("participant-verification", false)
+    visible("participant-preview", false)
     const campaign = await api("/campaigns/" + campaignId(values.get("campaign")))
-    summary("participant-summary", campaign)
+    summary("participant-summary", campaign, true)
+    visible("participant-preview")
+    byId("participant-lookup").open = false
     if (campaign.state !== "open") {
       notice("participant-status", "This campaign is closed to responses.")
       return
@@ -435,7 +484,8 @@ function setupParticipant() {
     }
     if (selected !== campaign || address !== account) return
     visible("feedback-form", false)
-    notice("participant-status", "Feedback received. Your reference is " + responseId + ".", "success")
+    notice("participant-status", "Feedback received. Reference: " + responseId +
+      ". Reward recorded for review after the campaign closes.", "success")
   })
   autoLoad("participant-id", "participant-search")
 }

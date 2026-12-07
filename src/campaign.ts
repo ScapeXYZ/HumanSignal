@@ -61,6 +61,11 @@ export function openCampaigns(db: DatabaseSync) {
   `)
   const insert = db.prepare("INSERT INTO campaigns VALUES (?,?,?,?,?,?,'draft')")
   const getRow = db.prepare("SELECT * FROM campaigns WHERE id = ?")
+  const overview = db.prepare(`
+    SELECT c.id, c.objective, c.state, c.target, c.reward, c.budget,
+      (SELECT count(*) FROM campaign_responses r WHERE r.campaign_id = c.id) AS responseCount
+    FROM campaigns c ORDER BY c.rowid DESC LIMIT 100
+  `)
   const change = db.prepare("UPDATE campaigns SET state = ? WHERE id = ? AND state = ?")
   const activateRewards = db.prepare("UPDATE campaign_rewards SET status = 'eligible' WHERE campaign_id = ?")
   const byHuman = db.prepare("SELECT id, agent, answers FROM campaign_responses WHERE campaign_id = ? AND human_key = ?")
@@ -77,6 +82,7 @@ export function openCampaigns(db: DatabaseSync) {
 
   return {
     get,
+    overview: () => overview.all(),
     create(input: CampaignInput) {
       const id = randomUUID()
       insert.run(id, input.objective, JSON.stringify(input.questions), input.target, input.reward, input.budget)

@@ -30,8 +30,11 @@ export function createCampaignHandler(options: CampaignOptions) {
     if (search) return json(404, { error: "not_found" })
     const isAdmin = Boolean(admin && timingSafeEqual(admin, tokenDigest(request.headers.get("authorization") ?? "")))
     if (pathname === "/campaigns") {
-      if (request.method !== "POST") return json(405, { error: "method_not_allowed" }, { allow: "POST" })
+      if (request.method !== "POST" && request.method !== "GET") {
+        return json(405, { error: "method_not_allowed" }, { allow: "GET, POST" })
+      }
       if (!isAdmin) return json(401, { error: "operator_authentication_required" })
+      if (request.method === "GET") return json(200, { campaigns: campaigns.overview() })
       const input = parseCampaign(await request.json().catch(() => null))
       if (!input) return json(400, { error: "invalid_campaign" })
       const id = campaigns.create(input)
