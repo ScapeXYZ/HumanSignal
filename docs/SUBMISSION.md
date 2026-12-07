@@ -6,10 +6,10 @@
 | --- | --- |
 | Project | HumanSignal |
 | Tagline | Real people. Real insights. Verifiable participation. |
-| Short description | Collect one response per verified person and turn customer feedback into reports a buyer can verify. |
-| Problem | Small businesses need to know whether customer feedback came from distinct people before acting on it. |
+| Short description | HumanSignal is a verified feedback platform. Collect one accepted response per verified person per campaign and turn feedback into research with traceable evidence. |
+| Problem | Teams making product and business decisions need to know whether their feedback came from distinct people and be able to trace findings to accepted responses. |
 | Solution | An operator creates a research campaign. Participants connect a wallet, verify with Self QR or the mobile link when needed, and sign their feedback in the browser. HumanSignal accepts one response per verified person per campaign. A buyer can purchase the report on Celo and check the receipt. |
-| Target users | Small businesses and research operators collecting customer feedback. Temi Van's rice-quality study is a proposed pilot. |
+| Target users | Traditional businesses, brands, Web3 projects, and teams building digital or AI products. Autonomous AI agents can buy closed-campaign reports through the supported signed client. |
 | Sponsor integration | Self Agent ID gates responses and report requests. HumanSignal resolves a registry-backed human identifier for campaign uniqueness. It uses Celo mainnet x402 in USDC, canonical ERC-8004 ID 10301 and ERC-8021 tag `celo_7a91fd2c3632`. |
 | Implementation | Node.js and SQLite record campaigns, accepted responses and purchase reservations. Self verifies each signed request. x402 binds an authorization to the authenticated payer and campaign purchase. The seller checks the Celo receipt before report delivery. |
 | Website | https://humansignal.isholadigital.tech/ |
@@ -18,13 +18,17 @@
 | Self Agent ID | `280` on Celo mainnet `42220`. [Registry lookup](https://agent-api.self.xyz/api/agent/info/42220/280) |
 | ERC-8004 and attribution | `10301` on Celo mainnet. `celo_7a91fd2c3632`. [Tagged registration receipt](https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff) |
 | Seller PayTo | `0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815`. Verify the saved Loops enrollment. |
-| Self verification source | [Request gate](https://github.com/ScapeXYZ/HumanSignal./blob/21b461699b6df75a72158132780958ae9490e557/src/service.ts#L56) · [Campaign human limit](https://github.com/ScapeXYZ/HumanSignal./blob/21b461699b6df75a72158132780958ae9490e557/src/campaign-http.ts#L90) |
+| Self verification source | [Request gate](https://github.com/ScapeXYZ/HumanSignal./blob/e32c113090a35d96442add168824c432f9016636/src/service.ts#L74) · [Campaign human limit](https://github.com/ScapeXYZ/HumanSignal./blob/e32c113090a35d96442add168824c432f9016636/src/campaign-http.ts#L95) |
 | x402 payment hash | `0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e`. [Earlier team-controlled integration settlement](https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e) |
-| Production evidence | [Public proof](https://humansignal.isholadigital.tech/proof) · [Unpaid production verification](../ELIGIBILITY.md#unpaid-production-integration-proof) · [Deterministic test evidence](../test/campaign.test.ts#L254) |
-| Demo video and X announcement | Record the clip below. Add the actual public video and X post URLs after publishing. |
-| Pilot status | The browser participant experience is deployed. A browser-only fixture checked the official QR handoff. Same-human rejection is covered by deterministic tests. The team verified a paid snapshot probe and an unpaid production quote. Independent tester confirmation, live phone verification and a live response remain pending. |
+| Production evidence | [Public proof](https://humansignal.isholadigital.tech/proof) · [Unpaid production verification](../ELIGIBILITY.md#unpaid-production-integration-proof) · [Deterministic test evidence](../test/campaign.test.ts#L334) |
+| Demo video and X announcement | Use the prepared captioned evidence clip and X copy below. Add the actual public video and X post URLs after publishing. |
+| Pilot status | The browser participant experience is deployed. A browser-only fixture checked the official QR handoff. Same-human rejection is covered by deterministic tests. The team verified a paid snapshot probe and an unpaid production quote. Independent participant testing, live research, payouts, and independent purchases are deferred until after submission. Self verifies eligibility and identity control. Answer accuracy requires separate evidence. |
 
-## Record a 75–85 second clip
+## Publish the prepared demo
+
+Upload the 65-second captioned evidence clip, `HumanSignal-integration-demo.mp4`. It uses genuine deployed screens, the unpaid production check, the offline duplicate-human test, and the earlier team-controlled Celo settlement. Attach it to the tagged X post. If Loops requests a separate video URL, upload the same file to a video host with public viewing or link-only access and check the link in a signed-out browser. Reopen the submitted Loops entry and verify the PayTo and evidence URLs.
+
+## Optional narrated recording guide
 
 The public event rules require a demo clip and a tagged X post. I found no official duration limit on the public event page. Confirm any numeric cap shown in the signed-in submission form before upload. The timestamps below target about 80 seconds. [Official event and Self track rules](https://www.loops.house/agents-open-for-business)
 
@@ -55,7 +59,7 @@ Show both passing tests and the `200` / `409 duplicate_human` assertions. No pro
 
 ## X post draft
 
-> HumanSignal brings Self QR onboarding and wallet-signed feedback to the browser. Our @Celo @CeloDevs demo shows @selfxyz identity gating and a 0.01 USDC quote. The live participant pilot is pending.
+> HumanSignal helps businesses, brands and AI teams collect one response per verified person per campaign. Our @Celo @CeloDevs demo shows @selfxyz identity gating and a team-tested x402 payment. The live pilot is deferred.
 >
 > https://github.com/ScapeXYZ/HumanSignal./tree/main
 

@@ -2,7 +2,7 @@
 
 **Real people. Real insights. Verifiable participation.**
 
-Small businesses struggle to tell whether ten pieces of feedback came from ten customers or one person. HumanSignal helps a business ask a question, collect one response per verified person, and produce a report that buyers can trace back to the accepted responses.
+Teams need to know whether feedback came from distinct people before they act on it. HumanSignal helps businesses, brands, Web3 projects, and digital and AI product teams collect one accepted response per verified person per campaign. Buyers, including autonomous agents using the signed client, can trace report findings to accepted responses. Self verifies eligibility and wallet control. Answer accuracy requires separate evidence.
 
 ## Live application and how to test
 
@@ -135,7 +135,7 @@ For a local seller, use [.env.example](.env.example) to configure your own crede
 - **Mainnet integration demonstrated:** earlier team-controlled snapshot payment and tagged ERC-8004 registration.
 - **H5.2 and H5.3:** browser Self onboarding and feedback are deployed. A genuine phone registration and a live participant response are pending. [Verification record](test/RESULTS.md#browser-participant-release-h52-and-h53)
 - **Implemented and tested:** campaign creation, funding checks, human uniqueness, response collection, report purchases, reward settlement safeguards and report integrity verification.
-- **Pending:** funded live pilot, independent report purchase, live rewards, live report anchoring and final Loops PayTo enrollment. Temi Van is a proposed pilot business. The evidence does not establish independent customer traction. [Submission brief](docs/SUBMISSION.md)
+- **Deferred until after submission:** independent participant testing, the one-person usability pilot, and live research execution. Independent purchases, rewards, and report anchoring remain unverified. Final Loops PayTo enrollment is unconfirmed. [Submission brief](docs/SUBMISSION.md)
 
 ## Security and privacy
 
