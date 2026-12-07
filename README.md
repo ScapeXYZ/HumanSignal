@@ -145,4 +145,4 @@ A paid report is released after matching payment evidence. Uncertain settlements
 
 ## License
 
-A separate software license has not been published in this repository.
+HumanSignal is released under the [MIT License](LICENSE). The bundled Geist font retains its [SIL Open Font License](web/geist-LICENSE.txt).

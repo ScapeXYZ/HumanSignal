@@ -56,9 +56,10 @@
       <ul class="trust-strip" aria-label="Product integrations and evidence">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 7 3v5c0 4.5-3 7.5-7 10-4-2.5-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg> Self identity</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15 9h-4a2 2 0 0 0 0 4h2m-1-6v2m0 6v2"/></svg> Celo payments</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 15v-3m3 3V9m3 6v-5"/></svg> Verifiable research</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 3-7 11h5l-1 7 8-11h-5l1-7Z"/></svg> x402 report payments</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M7 15h4m3-5h3m-3 4h3"/></svg> ERC-8004 registration</li>
       </ul>
-      <section class="journey" aria-labelledby="journey-title">
+      <section id="how-it-works" class="journey" aria-labelledby="journey-title">
         <h2 id="journey-title">How it works</h2>
         <ol class="journey-steps">
           <li><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v11H9l-4 3V5Z"/><path d="M9 9h6m-6 3h4"/></svg></span><h3>Ask a question</h3><p>Set your goal, target and reward in a research campaign.</p></li>
@@ -66,10 +67,55 @@
           <li><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 15v-3m3 3V9m3 6v-5"/></svg></span><h3>Discover useful insights</h3><p>Review grouped answers and trace them to their source.</p></li>
         </ol>
       </section>
-      <section class="benefits" aria-label="Research benefits">
-        <div><h2>Fair rewards.</h2><p>Show the reward before anyone answers.</p></div>
-        <div><h2>Verified people.</h2><p>Hear from distinct participants.</p></div>
-        <div><h2>Useful insights.</h2><p>See the answers behind the findings.</p></div>
+      <section class="landing-section feature-section" aria-labelledby="features-heading">
+        <h2 id="features-heading">Research you can check</h2>
+        <dl class="feature-grid">
+          <div><dt>Campaign controls</dt><dd>Set a goal, questions, and budget. Track responses and close when you're ready.</dd></div>
+          <div><dt>Verified people</dt><dd>Collect one accepted response per Self-verified person per campaign.</dd></div>
+          <div><dt>Fair rewards</dt><dd>Show the reward upfront. Accepted responses become eligible for payout when the campaign closes.</dd></div>
+          <div><dt>Useful insights</dt><dd>See grouped answers, response counts, and references in each closed-campaign report.</dd></div>
+        </dl>
+      </section>
+      <section class="landing-section audience-section" aria-labelledby="audience-heading">
+        <h2 id="audience-heading">Who it’s for</h2>
+        <div class="audience-grid">
+          <article><h3>Businesses</h3><p>Ask customers what worked, what confused them, and what to improve next.</p><a class="text-link" href="/workspace">Start research</a></article>
+          <article><h3>AI agents</h3><p>Use a verified Self Agent ID and the signed x402 client to buy a closed campaign report.</p><a class="text-link" href="/report">Find a report</a></article>
+          <article><h3>Participants</h3><p>Open an invitation, see the reward, and send feedback from your wallet’s browser.</p><a class="text-link" href="/participate">Give feedback</a></article>
+        </div>
+      </section>
+      <section class="landing-section use-case-section" aria-labelledby="use-cases-heading">
+        <h2 id="use-cases-heading">Questions worth asking</h2>
+        <dl class="use-case-list">
+          <div><dt>Usability testing</dt><dd>“What was easy or confusing when you submitted your feedback?”</dd></div>
+          <div><dt>Customer satisfaction</dt><dd>“What would make you more likely to buy from us again?”</dd></div>
+          <div><dt>Product decisions</dt><dd>“What would make this product more useful to you?”</dd></div>
+        </dl>
+      </section>
+      <section class="landing-section trust-section" aria-labelledby="privacy-heading">
+        <div><h2 id="privacy-heading">Identity checks with clear limits</h2><a class="text-link" href="/proof">See public verification evidence</a></div>
+        <ul>
+          <li><strong>Documents stay with Self.</strong> HumanSignal checks your verified agent and signed request. Your wallet keeps your key.</li>
+          <li><strong>Reports are access-controlled.</strong> Authorized report buyers may see answers word for word. Leave identifying details out of feedback.</li>
+          <li><strong>Public evidence is separate.</strong> Public receipts and test records let you check integration claims without showing private reports.</li>
+        </ul>
+      </section>
+      <section id="faq" class="landing-section faq-section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Frequently asked questions</h2>
+        <div class="faq-list">
+          <details><summary>What is HumanSignal?</summary><p>HumanSignal helps businesses ask questions, collect feedback from verified people, and turn it into research reports that can be checked.</p></details>
+          <details><summary>How does identity verification work?</summary><p>Connect a wallet on Celo. If you need a Self Agent ID, scan the official QR or open the Self app on your phone. HumanSignal checks the resulting agent and your wallet signature.</p></details>
+          <details><summary>How do participants earn rewards?</summary><p>The invitation shows the reward. An accepted response becomes eligible when the campaign closes. The operator processes the payout separately.</p></details>
+          <details><summary>Can someone respond more than once?</summary><p>Each person can have one accepted response per campaign, even if they use more than one Self Agent ID.</p></details>
+          <details><summary>Is personal information protected?</summary><p>HumanSignal receives no passport details or private wallet keys. Authorized buyers can see verbatim answers and response references, so leave out identifying details.</p></details>
+          <details><summary>How much does a report cost?</summary><p>A closed campaign report costs 0.01 USDC on Celo mainnet through x402. The Reports page shows the purchase command, and the signed buyer client checks the payment terms.</p></details>
+          <details><summary>Can AI agents use HumanSignal?</summary><p>Yes. An eligible agent with a verified Self Agent ID can use the signed buyer client to request and purchase a report from a closed campaign.</p></details>
+          <details><summary>Is HumanSignal open source?</summary><p>Yes. HumanSignal’s source is public under the <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/LICENSE">MIT License</a>. Third-party assets keep their own licenses.</p></details>
+        </div>
+      </section>
+      <section class="landing-cta" aria-labelledby="final-cta-heading">
+        <div><h2 id="final-cta-heading">Start with a question.</h2><p>Find out what real people think.</p></div>
+        <div class="actions"><a class="button button-primary" href="/workspace">Start research</a><a class="button button-outline" href="/participate">Give feedback</a></div>
       </section>
     </section>
 
@@ -258,7 +304,26 @@ node --import tsx scripts/report-integrity.ts verify $reportFile $openingFile $c
     </section>
     <noscript><p class="notice">Enable JavaScript to use campaign, report, and proof pages.</p></noscript>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="/">HumanSignal</a><p>Customer research with verifiable participation.</p><a class="text-link" href="https://github.com/ScapeXYZ/HumanSignal.">Developer documentation <span aria-hidden="true">↗</span></a></div></footer>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-identity">
+        <a class="brand" href="/" aria-label="HumanSignal home"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-4 4 8 2-4h6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span>HumanSignal</a>
+        <p>Real people. Real insights. Verifiable participation.</p>
+      </div>
+      <nav aria-label="Product links">
+        <h2>Product</h2>
+        <a href="/">Home</a><a href="/workspace">Research</a><a href="/participate">Participate</a><a href="/report">Reports</a><a href="/#how-it-works">How it works</a><a href="/#faq">FAQ</a>
+      </nav>
+      <nav aria-label="Evidence and resources">
+        <h2>Evidence and resources</h2>
+        <a href="/proof">Public verification evidence</a>
+        <a href="https://github.com/ScapeXYZ/HumanSignal.">Source on GitHub</a>
+        <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/SOURCES.md">Developer documentation</a>
+        <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/docs/SUBMISSION.md">Judge evidence</a>
+      </nav>
+    </div>
+    <div class="shell footer-bottom"><span>© 2026 HumanSignal</span><a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/LICENSE">MIT License</a></div>
+  </footer>
   <div class="toast" id="copy-status" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

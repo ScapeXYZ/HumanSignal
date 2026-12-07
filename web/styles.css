@@ -78,13 +78,41 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .trust-strip svg { color: var(--green); }
 .journey { padding-block: 2.2rem; }
 .journey h2 { font-size: 1.75rem; }
-.journey-steps, .benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.journey-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .journey-steps { list-style: none; padding: 0; margin: 1.1rem 0 0; }
 .journey-steps li { padding: .15rem 1rem .15rem 0; }
-.journey-steps h3, .benefits h2 { font-size: 1.05rem; margin: .6rem 0 .25rem; }
-.journey-steps p, .benefits p { color: var(--muted); font-size: .92rem; }
-.benefits { border-top: 1px solid var(--line); padding-block: 1.35rem 2.25rem; }
-.benefits h2 { color: var(--green); }
+.journey-steps h3 { font-size: 1.05rem; margin: .6rem 0 .25rem; }
+.journey-steps p { color: var(--muted); font-size: .92rem; }
+.landing-section { padding-block: clamp(1.75rem, 4vw, 3rem); border-top: 1px solid var(--line); }
+.landing-section h2, .landing-cta h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); }
+.feature-grid, .audience-grid { display: grid; gap: 1rem; margin-top: 1.15rem; }
+.feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.feature-grid > div { padding: .9rem 1rem; border: 1px solid var(--line); border-top: 2px solid #21a87c; border-radius: .55rem; background: var(--card); }
+.landing-section dt, .landing-section h3 { font-weight: 675; }
+.landing-section dd, .audience-grid p, .trust-section li, .faq-list p { color: var(--muted); }
+.landing-section dd { margin: .25rem 0 0; }
+.audience-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.audience-grid article { padding-inline-end: 1rem; }
+.audience-grid article + article { border-inline-start: 1px solid var(--line); padding-inline-start: 1rem; }
+.audience-grid p { margin: .35rem 0 .6rem; }
+.use-case-section, .trust-section, .faq-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 1rem 2rem; }
+.use-case-list > div { padding-block: .65rem; border-bottom: 1px solid var(--line); }
+.use-case-list > div:first-child { padding-top: 0; }
+.use-case-list > div:last-child { border-bottom: 0; }
+.trust-section { background: #eaf8f1; border: 1px solid #c8e4d7; border-radius: 1rem; padding-inline: clamp(1rem, 3vw, 2rem); }
+.trust-section ul { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .65rem; }
+.trust-section li::marker { color: var(--green); }
+.trust-section a { display: inline-block; margin-top: .65rem; }
+.faq-section { border-top: 0; }
+.faq-list { border-top: 1px solid var(--line); }
+.faq-list details { border-bottom: 1px solid var(--line); }
+.faq-list summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding-block: .8rem; min-height: 44px; font-weight: 650; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: ""; flex: none; width: .46rem; height: .46rem; margin-inline-end: .25rem; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(45deg); }
+.faq-list details[open] summary::after { transform: rotate(225deg); }
+.faq-list p { padding: 0 1.15rem .85rem 0; }
+.landing-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; background: linear-gradient(135deg, #effaf4, var(--green-light)); border: 1px solid #b9d9cb; border-radius: 1rem; padding: clamp(1.15rem, 3vw, 2rem); margin-bottom: clamp(1.75rem, 4vw, 3rem); }
+.landing-cta p { color: var(--muted); margin-top: .25rem; }
 .three-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 13px; min-width: 0; }
 .tile-icon { width: 37px; height: 37px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--green); background: var(--green-light); }
@@ -144,9 +172,17 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .proof-card .state[data-state="closed"]::before, .proof-card .state[data-state="draft"]::before { content: "✓ "; color: var(--green); }
 .proof-card h2 { font-size: 1.85rem; margin-top: .45rem; }
 .proof-card p { color: var(--muted); max-width: 50rem; margin: .65rem 0; }
-.site-footer { border-top: 1px solid var(--line); }
-.footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.25rem; padding-block: 1.35rem; }
-.footer-inner p, .footer-inner a:last-child { font-size: .86rem; color: var(--muted); }
+.site-footer { background: #073d30; color: #e3f7ee; }
+.footer-inner { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; padding-block: 2rem; }
+.site-footer .brand { color: white; }
+.site-footer .brand-icon { background: #d1fae5; color: #065f46; }
+.footer-identity p { color: #bde2d3; font-size: .9rem; margin-top: .65rem; }
+.footer-inner nav { display: grid; justify-items: start; align-content: start; gap: .2rem; }
+.footer-inner h2 { font-size: .93rem; color: white; margin-bottom: .35rem; letter-spacing: 0; }
+.footer-inner nav a, .footer-bottom a { color: #e3f7ee; text-underline-offset: .2em; font-size: .88rem; }
+.footer-inner nav a { min-height: 26px; }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; border-top: 1px solid #397162; padding-block: .85rem; font-size: .88rem; }
+.site-footer :focus-visible { outline-color: #d1fae5; }
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 4; max-width: calc(100% - 2rem); border: 1px solid var(--line); padding: .65rem .8rem; border-radius: 7px; background: var(--card); }
 
 @media (max-width: 870px) {
@@ -154,6 +190,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .hero { gap: 1.5rem; }
   .hero h1 { font-size: clamp(2.25rem, 5.7vw, 3.35rem); }
   .form-columns { grid-template-columns: 1fr; gap: 0; }
+  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 650px) {
@@ -169,7 +206,12 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .hero-description { margin: .85rem 0 1.1rem; font-size: 1rem; }
   .trust-strip { column-gap: .9rem; }
   .trust-strip li { font-size: .75rem; }
-  .journey-steps, .benefits { grid-template-columns: 1fr; }
+  .journey-steps, .audience-grid, .use-case-section, .trust-section, .faq-section { grid-template-columns: 1fr; }
+  .audience-grid article { padding-inline: 0; }
+  .audience-grid article + article { border-inline-start: 0; padding-inline-start: 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+  .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-identity { grid-column: 1 / -1; }
+  .footer-inner nav a { min-height: 32px; }
   .journey-steps li { display: grid; grid-template-columns: auto 1fr; gap: .15rem .65rem; }
   .journey-steps .tile-icon { grid-row: span 2; }
   .journey-steps h3 { margin: 0; }
@@ -177,6 +219,9 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
   .journey { padding-block: 1.75rem 2.5rem; }
   .app-page { padding-block: 2rem 3rem; }
   .workspace-actions { justify-content: flex-start; }
+}
+@media (max-width: 420px) {
+  .feature-grid { grid-template-columns: 1fr; }
 }
 .participant-entry .participant-heading {
   display: flex;
