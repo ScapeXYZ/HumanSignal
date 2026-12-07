@@ -1,5 +1,11 @@
 # HumanSignal verification record
 
+## Business operations release
+
+Production release `8edd3fffe1c4f8df7c1fc6410b6848381fb8bdb6` served Home, Account, Business, Research administration, Participate, Reports and Proof over HTTPS. The team used its existing verified Celo Self Agent ID `280` to sign one off-chain account login. The production session returned the wallet-scoped empty history, denied business management with `403`, and denied platform operator access with `401`. A fresh Chrome profile resumed that live session with a browser provider fixture reporting the same wallet. Chrome reviewed all seven pages at 1440 px and 390 px. A simulated wallet change cleared the history and revoked the live session.
+
+Business creation and lifecycle, cross-business isolation, role revocation, signed-write replay, the durable payout queue, restart and reconciliation, fee and spending caps, and the kill switch were checked using disposable SQLite and simulated external settlement. All 49 tests passed. No business role was assigned in production. Production has no automatic payout worker, signer configuration or job table. No campaign, participant or payment was created during the release. [Business operations](../BUSINESS_OPERATIONS.md)
+
 ## Self-first account release (H5.4 and H5.5)
 
 **Deployed; live eligible-wallet login and participant verification pending.** Production release `e94276b1341938c8476329c65e5c51d88eb3c85e` served `/account` and all existing public pages. Chrome checked the entry screen at 1440 px and 390 px. Opening the account triggered neither a wallet connection nor a QR. Clicking **Verify with Self** with a disposable in-memory wallet generated a genuine QR and the official Self mobile link. The check stopped before opening Self or registering an identity. [Desktop entry](../docs/screenshots/account.webp) · [Mobile entry](../docs/screenshots/account-mobile.webp)
