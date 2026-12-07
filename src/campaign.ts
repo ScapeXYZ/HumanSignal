@@ -57,11 +57,13 @@ export function parseCampaign(value: unknown): CampaignInput | undefined {
     ...(ratingQuestions && { ratingQuestions }), ...(listing && { listing }) }
 }
 
-export function parseAnswers(value: unknown, count: number, ratings = 0): (string | number)[] | undefined {
+const STRUCTURED_WRITTEN_MINIMUM = 50
+
+export function parseAnswers(value: unknown, count: number, ratings = 0, minimum = 1): (string | number)[] | undefined {
   if (!Array.isArray(value) || value.length !== count + ratings) return
   const answers = value.slice(0, count).map((answer) => boundedText(answer, 1000))
   const scores: unknown[] = value.slice(count)
-  if (answers.every((answer): answer is string => answer !== undefined) &&
+  if (answers.every((answer): answer is string => answer !== undefined && answer.length >= minimum) &&
       scores.every((score): score is number => typeof score === "number" &&
         Number.isInteger(score) && score >= 1 && score <= 5)) return [...answers, ...scores]
 }
@@ -81,6 +83,9 @@ export function openCampaigns(db: DatabaseSync) {
       campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id),
       rating_questions TEXT,
       listing TEXT
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS campaign_written_rules (
+      campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id), minimum INTEGER NOT NULL
     ) STRICT;
     CREATE TABLE IF NOT EXISTS campaign_responses (
       campaign_id TEXT NOT NULL REFERENCES campaigns(id),
@@ -107,6 +112,8 @@ export function openCampaigns(db: DatabaseSync) {
       (SELECT count(*) FROM campaign_responses r WHERE r.campaign_id = c.id) AS responseCount
     FROM campaigns c`
   const extension = db.prepare("SELECT rating_questions, listing FROM campaign_extensions WHERE campaign_id=?")
+  const writtenRule = db.prepare("SELECT minimum FROM campaign_written_rules WHERE campaign_id=?")
+  const addWrittenRule = db.prepare("INSERT INTO campaign_written_rules VALUES (?,?)")
   const addExtension = db.prepare("INSERT INTO campaign_extensions VALUES (?,?,?)")
   const publicOverview = db.prepare(overviewSql.replace("SELECT c.id,", "SELECT e.listing, c.id,") + `
     JOIN campaign_extensions e ON e.campaign_id=c.id
@@ -132,7 +139,8 @@ export function openCampaigns(db: DatabaseSync) {
     const row = getRow.get(id) as (Omit<CampaignInput, "questions"> & { id: string; state: CampaignState; questions: string }) | undefined
     if (!row) return
     const extra = extension.get(id)
-    return { ...row, questions: JSON.parse(row.questions) as string[],
+    const minimum = writtenRule.get(id)?.minimum
+    return { ...row, ...(typeof minimum === "number" && { writtenMinimum: minimum }), questions: JSON.parse(row.questions) as string[],
       ...(extra?.rating_questions && { ratingQuestions: JSON.parse(String(extra.rating_questions)) as string[] }),
       ...(extra?.listing && { listing: JSON.parse(String(extra.listing)) as NonNullable<CampaignInput["listing"]> }),
     }
@@ -152,6 +160,7 @@ export function openCampaigns(db: DatabaseSync) {
       writeTransaction(db, () => {
         insert.run(id, input.objective, JSON.stringify(input.questions), input.target, input.reward, input.budget)
         if (owner) addOwner.run(id, owner.wallet, owner.agentId)
+        if (input.ratingQuestions) addWrittenRule.run(id, STRUCTURED_WRITTEN_MINIMUM)
         if (input.ratingQuestions || input.listing) addExtension.run(id,
           input.ratingQuestions ? JSON.stringify(input.ratingQuestions) : null,
           input.listing ? JSON.stringify(input.listing) : null)

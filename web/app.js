@@ -61,6 +61,7 @@ const messages = {
   workspace_unconfigured: "The operator has not enabled browser sign-in on this server.",
   workspace_sign_in_required: "Your session has ended. Reload the workspace to sign in again.",
   origin_required: "Use the seller’s configured address to continue.",
+  invalid_structured_feedback: "Write at least 50 characters for each written answer and choose a rating from 1 to 5 for every rating question.",
   invalid_campaign: "Review the objective, questions, participant target, and reward budget.",
   not_found: "This campaign could not be found.",
   insufficient_reward_funds: "The reward wallet does not have enough confirmed USDC to open this campaign.",
@@ -717,6 +718,21 @@ function setupParticipant() {
       field.maxLength = 1000
       field.rows = 3
       stack.append(label, field)
+      if (campaign.writtenMinimum) {
+        const minimum = campaign.writtenMinimum
+        const counter = element("p", undefined, "field-note")
+        counter.id = id + "-counter"
+        field.setAttribute("aria-describedby", counter.id)
+        const update = () => {
+          const length = field.value.trim().length
+          counter.textContent = length + "/" + minimum + " minimum"
+          field.setCustomValidity(length < minimum ? "Enter at least " + minimum +
+            " characters, excluding spaces at the beginning or end." : "")
+        }
+        field.addEventListener("input", update)
+        update()
+        stack.append(counter)
+      }
     })
     for (const [index, question] of (campaign.ratingQuestions ?? []).entries()) {
       const group = element("fieldset", undefined, "rating-question")
@@ -738,7 +754,7 @@ function setupParticipant() {
       }
       group.addEventListener("change", (event) => {
         const score = Number(event.target.value)
-        selectedValue.textContent = score + " out of 5 selected"
+        selectedValue.textContent = score + "/5 selected"
         for (const [i, label] of [...stars.children].entries()) label.classList.toggle("filled", i < score)
       })
       stack.append(group)
@@ -758,6 +774,10 @@ function setupParticipant() {
       const score = Number(values.get("rating-" + index))
       if (!Number.isInteger(score) || score < 1 || score > 5) throw new Error("Choose a rating from 1 to 5 for each rating question.")
       answers.push(score)
+    }
+    const minimum = campaign.writtenMinimum ?? 1
+    if (answers.slice(0, campaign.questions.length).some((answer) => answer.length < minimum)) {
+      throw new Error("Write at least " + minimum + " characters for each written answer.")
     }
     const content = JSON.stringify([campaign.id, account, answers])
     const responseId = preparedResponses.get(content) ?? crypto.randomUUID()

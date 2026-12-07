@@ -92,9 +92,9 @@ export function createCampaignHandler(options: CampaignOptions) {
         } catch {
           return json(400, { error: "invalid_json" })
         }
-        const answers = parseAnswers(input?.answers, campaign.questions.length, campaign.ratingQuestions?.length)
+        const answers = parseAnswers(input?.answers, campaign.questions.length, campaign.ratingQuestions?.length, campaign.writtenMinimum)
         if (!answers || typeof input?.responseId !== "string" || !UUID.test(input.responseId)) {
-          return json(400, { error: "invalid_campaign_response" })
+          return json(400, { error: !answers && campaign.writtenMinimum ? "invalid_structured_feedback" : "invalid_campaign_response" })
         }
         if (identity.agentId <= 0n) return json(401, { error: "unverified_human" })
         let nullifier

@@ -566,11 +566,14 @@ test("public discovery exposes only explicitly published campaigns and structure
   assert.equal((await f.manage(0, "/campaigns/" + id + "/state", { state: "open" })).status, 200)
   assert.deepEqual(await list(), [{ id, objective: input.objective, state: "open", reward: input.reward, available: 3, listing }, { id: announced.id, objective: input.objective, state: "upcoming",
     reward: input.reward, available: 0, listing: { ...listing, announceUpcoming: true } }])
-  for (const bad of ["5", 0, 6, 2.5]) assert.equal((await f.submit(id, 0, ["a", "b", "c", bad, 2, 3])).status, 400)
-  assert.equal((await f.submit(id, 0, ["a", "b", "c", 1, 2, 3])).status, 200)
-  assert.equal((await f.submit(id, 1, ["x", "y", "z", 5, 4, 3])).status, 409)
+  const written = ["a".repeat(50), "b".repeat(50), "c".repeat(50)]
+  assert.equal((await f.submit(id, 0, [" " + "a".repeat(49) + " ", ...written.slice(1), 1, 2, 3])).status, 400)
+  assert.deepEqual(parseAnswers(["a", "b", "c", 1, 2, 3], 3, 3), ["a", "b", "c", 1, 2, 3])
+  for (const bad of ["5", 0, 6, 2.5]) assert.equal((await f.submit(id, 0, [...written, bad, 2, 3])).status, 400)
+  assert.equal((await f.submit(id, 0, [...written, 1, 2, 3])).status, 200)
+  assert.equal((await f.submit(id, 1, [...written, 5, 4, 3])).status, 409)
   f.nullifiers.set(3, 456n)
-  assert.equal((await f.submit(id, 2, ["x", "y", "z", 4, 5, 3])).status, 200)
+  assert.equal((await f.submit(id, 2, [...written, 4, 5, 3])).status, 200)
   assert.equal((await list())[0].available, 1)
   assert.equal((await f.manage(0, "/campaigns/" + id + "/state", { state: "closed" })).status, 200)
   const stored = f.campaigns.report(id)!
