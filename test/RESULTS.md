@@ -1,5 +1,11 @@
 # HumanSignal verification record
 
+## Self-first account release (H5.4 and H5.5)
+
+**Deployed; live eligible-wallet login and participant verification pending.** Production release `e94276b1341938c8476329c65e5c51d88eb3c85e` served `/account` and all existing public pages. Chrome checked the entry screen at 1440 px and 390 px. Opening the account triggered neither a wallet connection nor a QR. Clicking **Verify with Self** with a disposable in-memory wallet generated a genuine QR and the official Self mobile link. The check stopped before opening Self or registering an identity. [Desktop entry](../docs/screenshots/account.webp) · [Mobile entry](../docs/screenshots/account-mobile.webp)
+
+Production denied anonymous history, invalid login, cross-origin challenge requests, and anonymous campaign administration. Local Chrome checks used an isolated registry fixture and real wallet signatures for login, returning session, wallet switching, disconnect, cancel, expiry, retry, and invitation return. Deterministic server tests covered signature and nonce handling, session expiry, revocation, CSRF and wallet-specific history. All 45 tests passed. Live reward history and payouts were not exercised. The seller continues to require restricted operator authentication for campaign administration.
+
 ## Browser participant release (H5.2 and H5.3)
 
 **DEPLOYED — LIVE TEST PENDING.** Release `121d1ea5f16dea9ab83b3fdbbbb98e61e7d38141` returned HTTP 200 over public HTTPS for `/`, `/workspace`, `/participate`, `/report`, `/proof` and the participant bundle. An unknown campaign invitation was rejected and production still held zero campaigns.

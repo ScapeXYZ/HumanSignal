@@ -24,6 +24,8 @@
 | Demo video and X announcement | Use the prepared captioned evidence clip and X copy below. Add the actual public video and X post URLs after publishing. |
 | Pilot status | The browser participant experience is deployed. A browser-only fixture checked the official QR handoff. Same-human rejection is covered by deterministic tests. The team verified a paid snapshot probe and an unpaid production quote. Independent participant testing, live research, payouts, and independent purchases are deferred until after submission. Self verifies eligibility and identity control. Answer accuracy requires separate evidence. |
 
+**Account access update.** The current app adds **Open app → Verify with Self**. Production Chrome verified that a disposable wallet receives the official Self QR only after requesting verification. It stopped before phone verification. Signed login and wallet-scoped history were tested locally with an isolated registry fixture. Operator authorization and buyer checkout remain separate. The prepared demo clip documents the already-verified integration evidence. [Account release checks](../test/RESULTS.md#self-first-account-release-h54-and-h55)
+
 ## Publish the prepared demo
 
 Upload the 65-second captioned evidence clip, `HumanSignal-integration-demo.mp4`. It uses genuine deployed screens, the unpaid production check, the offline duplicate-human test, and the earlier team-controlled Celo settlement. Attach it to the tagged X post. If Loops requests a separate video URL, upload the same file to a video host with public viewing or link-only access and check the link in a signed-out browser. Reopen the submitted Loops entry and verify the PayTo and evidence URLs.

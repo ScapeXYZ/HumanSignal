@@ -6,9 +6,9 @@ Teams need to know whether feedback came from distinct people before they act on
 
 ## Live application and how to test
 
-[Home](https://humansignal.isholadigital.tech/) · [Workspace](https://humansignal.isholadigital.tech/workspace) · [Participate](https://humansignal.isholadigital.tech/participate) · [Reports](https://humansignal.isholadigital.tech/report) · [Public proof](https://humansignal.isholadigital.tech/proof)
+[Home](https://humansignal.isholadigital.tech/) · [Open app](https://humansignal.isholadigital.tech/account) · [Participate](https://humansignal.isholadigital.tech/participate) · [Reports](https://humansignal.isholadigital.tech/report) · [Public proof](https://humansignal.isholadigital.tech/proof)
 
-**Start here for free.** Open the public pages in a private window. Workspace requires an operator sign-in. Participate and Reports take campaign IDs, which an operator shares after opening or closing a campaign. Public proof is available without an account.
+**Start here for free.** Open a public page or choose **Open app → Verify with Self** in a browser with a wallet. An eligible wallet signs a fresh login challenge. If registration is needed, the official Self QR or phone link appears only after you choose to verify. The account shows this wallet’s accepted response references and recorded reward status. Public proof is available without an account. Research administration uses separate operator authentication.
 
 ### Join a campaign in your browser
 
@@ -48,12 +48,14 @@ For an explicitly approved paid report test, use at least **0.01 Celo mainnet US
 
 ## Product screenshots
 
-Captured from the live production app in fresh browser sessions. Workspace shows public sign-in. Participate and Reports show their public entry screens before a campaign is loaded.
+Captured from the live production app in fresh browser sessions. Account shows the entry screen before the user requests verification. Participate and Reports show their public entry screens before a campaign is loaded.
 
 | | |
 | --- | --- |
-| [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![Operator workspace sign-in](docs/screenshots/workspace.webp)](docs/screenshots/workspace.webp) **Workspace.** Operator sign-in before any campaign data is displayed. |
+| [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![HumanSignal account entry](docs/screenshots/account.webp)](docs/screenshots/account.webp) **Open app.** Verification starts only after the user requests it. |
 | [![Participant interface](docs/screenshots/participate.webp)](docs/screenshots/participate.webp) **Participate.** Open an invitation to reach the wallet and Self verification steps. | [![Report interface](docs/screenshots/report.webp)](docs/screenshots/report.webp) **Reports.** Closed-campaign lookup and local report verification. |
+
+[Mobile account entry](docs/screenshots/account-mobile.webp)
 
 [![Public proof page](docs/screenshots/proof.webp)](docs/screenshots/proof.webp)
 
@@ -61,7 +63,7 @@ Captured from the live production app in fresh browser sessions. Workspace shows
 
 ## Core workflow
 
-1. **Create.** An operator opens [Workspace](https://humansignal.isholadigital.tech/workspace), signs in with their own credentials and creates a draft with an objective, questions, target, reward and budget.
+1. **Create.** An operator opens [Research administration](https://humansignal.isholadigital.tech/workspace), unlocks it with their own credentials and creates a draft with an objective, questions, target, reward and budget.
 2. **Open and collect.** Opening checks and reserves finalized USDC reward funding. The operator shares the campaign invitation. Participants open it in a browser with a wallet and connect their account. A new Self user opens the official QR or phone link, completes verification in the Self app and returns to the invitation.
 3. **Verify once per human.** After verification, participants answer the questions and sign the feedback in their wallet. Their key stays in their wallet and no terminal is needed. The seller verifies the signed request and uses a campaign-scoped human identifier to reject a second response from the same person.
 4. **Close and report.** Closing freezes the accepted responses. The report groups answers by exact text and includes counts, response references and limitations.
@@ -140,6 +142,8 @@ For a local seller, use [.env.example](.env.example) to configure your own crede
 ## Security and privacy
 
 Self and wallet keys stay with their owners. Operator, facilitator and reward credentials stay in protected storage. Browser operator sessions are single-process and memory-only. Production uses one seller process with durable SQLite. Reports can include verbatim answers and response references, so participants should be told who can purchase them and asked to omit identifying details. Public pages expose no report openings or participant credentials.
+
+Account sessions last one hour and are memory-only. The server rechecks Self eligibility before returning wallet-scoped history. Account access does not authorize campaign administration or report purchases. Reward references stay bound to the wallet that signed the accepted response. Only a finalized settlement already recorded by the payout verifier appears as Paid.
 
 A paid report is released after matching payment evidence. Uncertain settlements are held for reconciliation. Live reward transfers and report anchors require separate approval. [Architecture and recovery](ARCHITECTURE.md) · [Report integrity protocol](REPORT_INTEGRITY.md)
 
