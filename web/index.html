@@ -147,6 +147,28 @@
           <p><strong>Wallet</strong> <code id="account-wallet"></code></p>
           <div class="actions"><button class="button button-outline" type="button" data-copy="account-wallet">Copy wallet address</button><button id="account-logout" class="button button-outline" type="button">Log out</button></div>
         </section>
+        <details id="business-access-panel" class="card form-card side-card account-profile">
+          <summary id="business-access-heading">Request business access</summary>
+          <p>Tell us what you want to research. The platform operator will review your authority to act for the business.</p>
+          <dl class="campaign-fields">
+            <dt>Verified wallet</dt><dd><code id="business-access-wallet"></code></dd>
+            <dt>Self Agent ID</dt><dd id="business-access-agent"></dd>
+          </dl>
+          <p id="business-access-status" class="notice" role="status" aria-live="polite" hidden></p>
+          <a id="business-access-dashboard" class="text-link" href="/business" hidden>Open your Research dashboard</a>
+          <form id="business-access-form" class="form-stack" hidden>
+            <label for="business-name">Business or organization name</label>
+            <input id="business-name" name="name" required maxlength="100" autocomplete="organization">
+            <label for="business-category">Business category</label>
+            <input id="business-category" name="category" required maxlength="80">
+            <label for="business-purpose">What do you want to learn?</label>
+            <textarea id="business-purpose" name="purpose" required maxlength="800" rows="4"></textarea>
+            <label for="business-website">Business website (optional)</label>
+            <input id="business-website" name="website" type="url" maxlength="250" autocomplete="url">
+            <p class="field-note">Use a public web address. Leave out identifying details about customers and any private credentials.</p>
+            <div><button class="button button-primary" type="submit">Send access request</button></div>
+          </form>
+        </details>
         <section id="my-rewards" class="card form-card side-card account-profile" aria-labelledby="reward-heading">
           <h2 id="reward-heading">My rewards</h2>
           <p>Rewards stay with the wallet that signed the accepted feedback. They become eligible after campaign closure and require operator-approved payout. Showing up to 100 recent responses.</p>
@@ -172,6 +194,12 @@
           <p id="campaign-list-status" class="field-note" role="status"></p>
           <div id="campaign-list"></div>
         </section>
+        <details id="operator-business-review" class="card form-card campaign-overview" hidden>
+          <summary>Business access requests</summary>
+          <p>Verify authority to act for the business and control of the wallet. The protected business allowlist controls access.</p>
+          <p id="business-review-status" class="notice" role="status" aria-live="polite" hidden></p>
+          <div id="business-review-list"></div>
+        </details>
         <div class="two-up workspace-grid">
           <form class="card form-card" id="create-campaign">
             <h2>New campaign</h2>

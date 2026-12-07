@@ -54,6 +54,10 @@ p, li, dd, pre { overflow-wrap: anywhere; }
 .account-nav { margin-bottom: 1rem; }
 .account-profile { max-width: 47rem; margin-inline: auto; }
 .account-reward { border-top: 1px solid var(--line); padding-block: .75rem; }
+.access-review-item { border-top: 1px solid var(--line); padding-block: .8rem; }
+.access-review-item .actions { margin-top: .6rem; }
+.access-review-item label { display: flex; align-items: flex-start; gap: .5rem; }
+.access-review-item input[type="checkbox"] { width: auto; margin-top: .25em; }
 .account-entry .participant-qr img { border: 1px solid var(--line); border-radius: .5rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid transparent; padding: .65rem 1rem; border-radius: 8px; font-size: .91rem; line-height: 1.35; font-weight: 650; text-decoration: none; text-align: center; }
 .button-primary { color: white; background: linear-gradient(155deg, #097456, var(--green) 75%); }

@@ -1,6 +1,8 @@
 const byId = (id) => document.getElementById(id)
 const show = (id, visible) => { byId(id).hidden = !visible }
 const connect = byId("account-connect")
+const accessPanel = byId("business-access-panel")
+const accessForm = byId("business-access-form")
 const provider = window.ethereum
 const candidate = new URLSearchParams(location.search).get("campaign")
 const destination = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate ?? "")
@@ -18,6 +20,7 @@ let wallet
 let login
 let walletClient
 let walletLoadAttempts = 0
+let approvedBusiness = false
 
 async function deadline(promise, message) {
   let expiry
@@ -71,6 +74,14 @@ function clearAccount() {
   byId("account-wallet").textContent = ""
   byId("account-agent").textContent = ""
   byId("account-history").replaceChildren()
+  accessPanel.open = false
+  accessForm.reset()
+  approvedBusiness = false
+  byId("business-access-wallet").textContent = ""
+  byId("business-access-agent").textContent = ""
+  accessStatus("")
+  show("business-access-form", false)
+  show("business-access-dashboard", false)
   document.body.classList.remove("account-signed-in")
   show("account-content", false)
   show("account-entry", true)
@@ -103,6 +114,10 @@ async function disconnect(message) {
 
 function render(account) {
   wallet = account.wallet
+  approvedBusiness = account.businessOwner === true
+  byId("business-access-heading").textContent = approvedBusiness ? "Business access" : "Request business access"
+  byId("business-access-wallet").textContent = wallet
+  byId("business-access-agent").textContent = account.agentId
   byId("account-research").href = account.businessOwner ? "/business" : "/#how-it-works"
   byId("account-wallet").textContent = account.wallet
   byId("account-agent").textContent = account.agentId
@@ -136,6 +151,75 @@ function render(account) {
   clearTimeout(refresh)
   refresh = setTimeout(() => loadAccount(attempt), Math.max(0, account.expiresAt - Date.now()))
 }
+
+function accessStatus(message, kind = "info") {
+  const node = byId("business-access-status")
+  node.textContent = message
+  node.dataset.kind = kind
+  node.hidden = !message
+}
+
+function showAccessRequest(request) {
+  show("business-access-form", !request && !approvedBusiness)
+  show("business-access-dashboard", approvedBusiness)
+  const state = request?.status ?? (approvedBusiness ? "approved" : "")
+  const messages = {
+    pending: "Pending review. Check this page for your request status.",
+    approved: "Approved. You can manage your campaigns in Research.",
+    declined: "Declined. The platform operator has reviewed this request.",
+  }
+  accessStatus(messages[state] ?? "")
+}
+
+async function readAccessRequest(current) {
+  show("business-access-form", false)
+  accessStatus("Checking your business access…")
+  try {
+    const result = await api("/ui/account/business-access")
+    if (current === attempt && wallet) showAccessRequest(result.request)
+  } catch {
+    if (current === attempt && wallet) accessStatus("Could not load your request. Close and reopen this section to try again.", "error")
+  }
+}
+
+accessPanel.addEventListener("toggle", () => {
+  if (accessPanel.open && wallet) void readAccessRequest(attempt)
+})
+accessForm.addEventListener("submit", async (event) => {
+  event.preventDefault()
+  const current = attempt
+  if (!wallet || approvedBusiness) return
+  const button = accessForm.querySelector('button[type="submit"]')
+  if (button.disabled) return
+  button.disabled = true
+  accessStatus("Sending your request…")
+  const values = Object.fromEntries(new FormData(accessForm))
+  try {
+    const response = await fetch("/ui/account/business-access", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(values),
+      cache: "no-store", signal: AbortSignal.timeout(20_000),
+    })
+    if (current !== attempt || !wallet) return
+    if (response.status === 409) {
+      await readAccessRequest(current)
+      if (current === attempt && !accessForm.hidden) {
+        show("business-access-form", false)
+        accessStatus("A request already matches this wallet or agent identity. Ask the platform operator to review it.", "error")
+      }
+      return
+    }
+    if (response.status === 400) throw new Error("Check the fields. Use a public website URL without a query or fragment.")
+    if (!response.ok) throw new Error("Could not send your request. Check your session and try again.")
+    const result = await response.json()
+    if (current !== attempt || !wallet) return
+    accessForm.reset()
+    showAccessRequest(result.request)
+  } catch (error) {
+    if (current === attempt && wallet) accessStatus(error.message, "error")
+  } finally {
+    button.disabled = false
+  }
+})
 
 async function loadAccount(current) {
   try {

@@ -8,9 +8,13 @@ An authorized owner sets the research objective, text questions, participant tar
 
 ## Owner access
 
+Verified users open **Account → Request business access** and provide the business name, category, research purpose, and optional public website. The server derives the wallet and Self Agent ID from the verified session. A request is private to that exact identity and the platform operator. Duplicate wallets or agent IDs cannot submit another request.
+
 Research administration uses a separate role. The protected seller setting `BUSINESS_OWNER_IDENTITIES` is empty by default. Each approved entry is a comma-separated pair in the form `Celo-wallet:Self-Agent-ID`. Before adding one, verify wallet control, the current Self registry match and the person's authority to act for the business. Apply the change through the protected seller configuration and restart. Removing a pair and restarting revokes access and expires the process's sessions. Existing campaigns have no business ownership assigned; an approved business can only manage campaigns it creates through its own account. The protected platform operator retains existing access.
 
 Approved owners open **Account → Research**. Private management reads require the account cookie, current eligible Self proof and the configured identity pair. Create, open and close additionally require an SDK-signed request covering the exact operation, origin, Celo mainnet and body, with a 60-second timestamp window and durable signature replay protection. Existing public invitation metadata stays accessible with its campaign link after opening. Report purchases continue through the separate signed x402 client.
+
+Review requests in **Research administration → Business access requests**. Verify the applicant’s authority and wallet control outside the form. In the protected configuration, add only the approved identity pair and restart the seller. Then reopen the request, confirm the authority check, and record the approval. An operator can decline an identity that is absent from the allowlist. Approvals remain effective only while the identity pair is configured, and the review screen cannot change the allowlist. Applicants return to **Open app** after the restart to see their access and reach Research. Approved owners can still respond to other campaigns under the existing participant rules.
 
 ## Automatic reward worker
 

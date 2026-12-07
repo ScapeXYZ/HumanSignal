@@ -56,6 +56,8 @@ function notice(id, text, kind = "info") {
 
 const messages = {
   invalid_workspace_password: "That workspace password was not accepted.",
+  business_allowlist_mismatch: "Update the protected business allowlist before recording this decision.",
+  invalid_business_decision: "Confirm authority verification before recording approval.",
   workspace_unconfigured: "The operator has not enabled browser sign-in on this server.",
   workspace_sign_in_required: "Your session has ended. Reload the workspace to sign in again.",
   origin_required: "Use the seller’s configured address to continue.",
@@ -162,10 +164,89 @@ function link(id, path, campaign) {
   visible(id)
 }
 
+function setupBusinessReview() {
+  const review = byId("operator-business-review")
+  const list = byId("business-review-list")
+  const endpoint = "/ui/operator/business-access"
+  let version = 0
+  function reset() {
+    version++
+    review.open = false
+    review.hidden = true
+    list.replaceChildren()
+    notice("business-review-status", "")
+  }
+  async function refresh() {
+    const current = ++version
+    list.replaceChildren()
+    notice("business-review-status", "Loading access requests…")
+    try {
+      const { requests } = await api(endpoint)
+      if (current !== version) return
+      notice("business-review-status", requests.length ? "" : "No business access requests yet.")
+      for (const request of requests) {
+        const row = element("article", undefined, "access-review-item")
+        const details = element("dl", undefined, "campaign-fields")
+        for (const [label, value] of [
+          ["Category", request.category], ["Research purpose", request.purpose], ["Website", request.website ?? "Not provided"],
+          ["Wallet", request.wallet], ["Self Agent ID", request.agentId],
+          ["Status", { pending: "Pending review", approved: "Approved", declined: "Declined" }[request.status]],
+        ]) details.append(element("dt", label), element("dd", value))
+        row.append(element("h3", request.name), details)
+        if (request.allowlistMatched ? request.decision !== "approved" : request.decision !== "declined") {
+          const approve = request.allowlistMatched
+          const controls = element("div", undefined, "actions")
+          const decision = element("button", approve ? "Record approval" : "Decline request", "button button-outline")
+          decision.type = "button"
+          if (approve) {
+            const label = element("label")
+            const check = element("input")
+            check.type = "checkbox"
+            decision.disabled = true
+            check.addEventListener("change", () => { decision.disabled = !check.checked })
+            label.append(check, document.createTextNode("I verified business authority and wallet control."))
+            controls.append(label)
+          } else {
+            row.append(element("p", "To approve, verify authority and add this exact identity to the protected allowlist.", "field-note"))
+          }
+          decision.addEventListener("click", async () => {
+            if (!approve && !window.confirm("Decline this business access request?")) return
+            loading(decision, true)
+            try {
+              await api(`${endpoint}/${request.id}`, { method: "POST", data: approve
+                ? { decision: "approve", authorityVerified: true } : { decision: "decline" } })
+              if (current === version) void refresh()
+            } catch (error) {
+              if (current === version) notice("business-review-status", error.message, "error")
+            } finally {
+              loading(decision, false)
+            }
+          })
+          controls.append(decision)
+          row.append(controls)
+        }
+        list.append(row)
+      }
+    } catch (error) {
+      if (current === version) notice("business-review-status", error.message, "error")
+    }
+  }
+  review.addEventListener("toggle", () => {
+    if (review.open && !review.hidden) void refresh()
+  })
+  return {
+    show(signedIn) {
+      if (signedIn) review.hidden = false
+      else reset()
+    },
+  }
+}
+
 function setupWorkspace(business = false) {
   let selected
   let listVersion = 0
   let businessAccount
+  const businessReview = business ? undefined : setupBusinessReview()
   const campaignRoot = business ? "/ui/business/campaigns" : "/ui/operator/campaigns"
   async function writeCampaign(path, data) {
     if (!business) return api(path, { method: "POST", data })
@@ -246,6 +327,7 @@ function setupWorkspace(business = false) {
   function showSession(state) {
     visible("login-form", state.enabled && !state.signedIn)
     visible("workspace-content", state.signedIn)
+    businessReview?.show(state.signedIn)
     notice("workspace-status", !state.enabled ? messages.workspace_unconfigured :
       state.signedIn ? "" : "Sign in to manage campaigns.")
     if (state.signedIn) void refreshCampaigns()

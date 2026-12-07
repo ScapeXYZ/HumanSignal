@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { isAddress, isHash, type Address, type Hash } from "viem"
 import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./service.js"
 import type { openStore } from "./store.js"
+import type { createBusinessAccessHandler } from "./business-access.js"
 
 const pages = new Set(["/", "/account", "/business", "/workspace", "/participate", "/report", "/proof"])
 const assets = new Map([
@@ -42,6 +43,7 @@ interface WebOptions {
   verifyReceipt: (receipt: PublicReceipt) => Promise<boolean>
   account?: (request: Request) => Promise<Response>
   business?: (request: Request) => Promise<Response>
+  businessAccess?: ReturnType<typeof createBusinessAccessHandler>
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest()
@@ -76,6 +78,9 @@ export function createWebHandler(options: WebOptions) {
       } })
     }
 
+    if (pathname === "/ui/account/business-access") {
+      return options.businessAccess?.applicant(request) ?? json(404, { error: "not_found" })
+    }
     if (pathname === "/ui/account" || pathname.startsWith("/ui/account/")) {
       return options.account ? options.account(request) : json(404, { error: "not_found" })
     }
@@ -131,6 +136,12 @@ export function createWebHandler(options: WebOptions) {
       }
     }
 
+    const onboarding = /^\/ui\/operator\/business-access(?:\/([^/]+))?$/.exec(pathname)
+    if (onboarding) {
+      if (!workspaceEnabled) return json(503, { error: "workspace_unconfigured" })
+      if (!signedIn) return json(401, { error: "workspace_sign_in_required" })
+      return options.businessAccess?.review(request, onboarding[1]) ?? json(404, { error: "not_found" })
+    }
     const route = operatorRoute.exec(pathname)
     if (!route || (route[2] && !UUID.test(route[2]))) return json(404, { error: "not_found" })
     if (!workspaceEnabled) return json(503, { error: "workspace_unconfigured" })

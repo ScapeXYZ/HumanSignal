@@ -16,6 +16,7 @@ import { openRewards } from "./rewards.js"
 import { createWebHandler, createWebReceiptVerifier, isWebPath, WEB_CONTROL_BODY_BYTES } from "./web.js"
 import { createAccountHandler } from "./account.js"
 import { businessOwnerPolicy, createBusinessHandler } from "./business.js"
+import { BUSINESS_ACCESS_BODY_BYTES, createBusinessAccessHandler } from "./business-access.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -92,6 +93,9 @@ const handleWeb = createWebHandler({
     origin: resourceUrl.origin, store: shared.store, verifySelf: verifyCampaignSelf,
     account: account.sessionFor, owner: businessOwner, campaign: handleCampaign,
   }),
+  businessAccess: createBusinessAccessHandler({
+    db: database, origin: resourceUrl.origin, account: account.sessionFor, owner: businessOwner,
+  }),
 })
 
 const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (input, output) => {
@@ -117,7 +121,10 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     const url = new URL(rawUrl, resourceUrl)
     const webControl = isWeb && (url.pathname === "/ui/session" || url.pathname === "/ui/receipt" ||
       url.pathname === "/ui/account" || url.pathname.startsWith("/ui/account/"))
-    const maxBytes = isProbe ? MAX_BODY_BYTES : webControl ? WEB_CONTROL_BODY_BYTES : CAMPAIGN_BODY_BYTES
+    const businessAccess = url.pathname === "/ui/account/business-access" ||
+      url.pathname.startsWith("/ui/operator/business-access/")
+    const maxBytes = isProbe ? MAX_BODY_BYTES : businessAccess ? BUSINESS_ACCESS_BODY_BYTES :
+      webControl ? WEB_CONTROL_BODY_BYTES : CAMPAIGN_BODY_BYTES
     for await (const chunk of input.iterator({ destroyOnReturn: false })) {
       length += chunk.length
       if (length > maxBytes) {

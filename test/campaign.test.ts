@@ -270,6 +270,7 @@ test("business operations require an approved role, fresh signature and campaign
   assert.equal((await f.manage(0, `${path}/${await f.create()}`)).status, 404)
   assert.equal((await f.manage(0, `${path}/${id}/state`, { state: "open" })).status, 200)
   assert.equal((await f.manage(1, `${path}/${id}`)).status, 404)
+  assert.equal((await f.submit(id, 1)).status, 200, "a different business owner may participate through the public response API")
   assert.equal((await f.manage(0, `${path}/${id}/report`)).status, 404)
   assert.deepEqual((await (await f.manage(1, path)).json()).campaigns, [])
   f.owners.delete(0)
