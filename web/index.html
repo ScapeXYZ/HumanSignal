@@ -20,6 +20,7 @@
       <button class="nav-toggle button button-outline" type="button" aria-controls="navigation" aria-expanded="false" hidden>Menu</button>
       <nav id="navigation" aria-label="Main navigation">
         <a data-nav href="/">Home</a>
+        <a data-nav href="/demo">Demo</a>
         <a href="/#how-it-works">Research</a>
         <a data-nav href="/participate">Participate</a>
         <a data-nav href="/report">Reports</a>
@@ -119,6 +120,55 @@
         <div><h2 id="final-cta-heading">Start with a question.</h2><p>Find out what real people think.</p></div>
         <div class="actions"><a class="button button-primary" href="/account">Open app</a><a class="button button-outline" href="/participate">Give feedback</a></div>
       </section>
+    </section>
+
+    <section data-page="/demo" class="app-page" hidden>
+      <div class="page-heading demo-heading">
+        <h1>See HumanSignal work.</h1>
+        <p>Run public checks, inspect real Celo receipts, and explore what HumanSignal has verified.</p>
+        <button id="run-demo" class="button button-primary" type="button">Run checks</button>
+        <p id="demo-status" class="field-note" role="status" aria-live="polite">No wallet or payment required.</p>
+      </div>
+      <div class="two-up demo-grid">
+        <div>
+          <section class="card form-card" aria-labelledby="demo-live">
+            <h2 id="demo-live">Live checks</h2>
+            <ul class="demo-checks">
+              <li data-check="service"><div><strong>Production service</strong><a href="/ui/demo">Public endpoint</a></div><div><span class="state">Not run</span><time></time></div></li>
+              <li data-check="network"><div><strong>Celo mainnet · 42220</strong><a href="https://docs.celo.org/learn/network/overview">Network reference</a></div><div><span class="state">Not run</span><time></time></div></li>
+              <li data-check="boundary"><div><strong>Unsigned research is denied</strong><a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/src/service.ts">Authorization source</a></div><div><span class="state">Not run</span><time></time></div></li>
+              <li data-check="publication"><div><strong>Published code and metadata</strong><a href="https://github.com/ScapeXYZ/HumanSignal.">Source</a> · <a href="https://raw.githubusercontent.com/ScapeXYZ/HumanSignal./main/agent.json">Agent metadata</a></div><div><span class="state">Not run</span><time></time></div></li>
+            </ul>
+          </section>
+          <section class="card form-card side-card" aria-labelledby="demo-history">
+            <h2 id="demo-history">Historical Celo receipts</h2>
+            <p class="field-note">These checks read existing transactions. The settlement was a team-controlled integration test.</p>
+            <ul class="demo-checks">
+              <li data-check="registration"><div><strong>ERC-8004 registration · 10301</strong><a href="https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff">Registration receipt</a></div><div><span class="state">Not run</span><time></time></div></li>
+              <li data-check="settlement"><div><strong>x402 settlement · 0.01 USDC</strong><a href="https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e">USDC receipt</a></div><div><span class="state">Not run</span><time></time></div></li>
+            </ul>
+          </section>
+        </div>
+        <div>
+          <section class="card form-card guidance-card" aria-labelledby="demo-self">
+            <h2 id="demo-self">How Self sign-in works</h2>
+            <p class="field-note">Wallet-first walkthrough. Expanding a step only shows an explanation.</p>
+            <div class="faq-list">
+              <details><summary>Connect wallet</summary><p>In Open app, choose Verify with Self to connect your wallet.</p></details>
+              <details><summary>Check Self Agent ID</summary><p>HumanSignal checks the connected wallet for an eligible Self Agent ID on Celo.</p></details>
+              <details><summary>Register with Self if needed</summary><p>An unregistered wallet can prepare the official Self QR or mobile link. Complete verification in the Self app.</p></details>
+              <details><summary>Sign in to HumanSignal</summary><p>Approve a fresh wallet-signed login challenge. Eligible registered wallets skip registration.</p></details>
+            </div>
+            <p class="field-note">Backlog: assess a secure QR-first, wallet-after flow.</p>
+          </section>
+          <section class="card form-card side-card" aria-labelledby="demo-evidence">
+            <h2 id="demo-evidence">What the evidence shows</h2>
+            <p><strong>Mainnet:</strong> registration and a team-controlled x402 settlement. <a href="/proof">Public proof</a></p>
+            <p><strong>Offline:</strong> campaign uniqueness, payouts, and integrity safeguards. <a href="https://github.com/ScapeXYZ/HumanSignal./blob/main/test/RESULTS.md">Test evidence</a></p>
+            <p><strong>Pending:</strong> independent customer use and a live research campaign.</p>
+          </section>
+        </div>
+      </div>
     </section>
 
     <section data-page="/account" class="app-page" hidden>

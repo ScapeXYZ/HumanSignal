@@ -205,6 +205,17 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .proof-card h2 { font-size: clamp(1.25rem, 2.8vw, 1.65rem); margin-top: .55rem; }
 .proof-card p { color: var(--muted); max-width: 50rem; margin: .65rem 0; }
 .proof-card .actions { gap: .45rem 1rem; }
+.demo-heading .button { margin-top: 1rem; }
+.demo-heading .field-note { margin-block: .5rem 0; }
+.demo-checks { list-style: none; margin: .75rem 0 0; padding: 0; }
+.demo-checks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem .8rem; border-top: 1px solid var(--line); padding-block: .7rem; }
+.demo-checks li > div:last-child { text-align: right; }
+.demo-checks strong, .demo-checks time { display: block; }
+.demo-checks a, .demo-checks time { font-size: .8rem; }
+.demo-checks time { color: var(--muted); }
+.demo-checks [data-result="Pass"] { color: var(--green); background: var(--green-light); }
+.demo-checks [data-result="Fail"] { color: #762f1f; background: #f8e9e3; }
+.demo-checks [data-result="Unavailable"] { color: #65502a; background: var(--sand); }
 .site-footer { background: #073d30; color: #e3f7ee; }
 .footer-inner { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; padding-block: 2rem; }
 .site-footer .brand { color: white; }

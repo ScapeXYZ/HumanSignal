@@ -17,6 +17,7 @@ import { createWebHandler, createWebReceiptVerifier, isWebPath, WEB_CONTROL_BODY
 import { createAccountHandler } from "./account.js"
 import { businessOwnerPolicy, createBusinessHandler } from "./business.js"
 import { BUSINESS_ACCESS_BODY_BYTES, createBusinessAccessHandler } from "./business-access.js"
+import { createDemoHandler } from "./demo.js"
 
 const port = Number(process.env.PORT ?? 3000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT")
@@ -88,6 +89,7 @@ const account = createAccountHandler({
 const handleWeb = createWebHandler({
   origin: resourceUrl.origin, operatorToken: adminToken, password: process.env.WEB_OPERATOR_PASSWORD,
   campaign: handleCampaign, verifyReceipt: createWebReceiptVerifier(shared.store, evidence.confirm),
+  demo: createDemoHandler({ origin: resourceUrl.origin, rpc, research: handleProbe }),
   account,
   business: createBusinessHandler({
     origin: resourceUrl.origin, store: shared.store, verifySelf: verifyCampaignSelf,

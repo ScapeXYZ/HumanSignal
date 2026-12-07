@@ -5,7 +5,7 @@ import { campaignPurchaseNonce, json, type TransferEvidence, UUID } from "./serv
 import type { openStore } from "./store.js"
 import type { createBusinessAccessHandler } from "./business-access.js"
 
-const pages = new Set(["/", "/account", "/business", "/workspace", "/participate", "/report", "/proof"])
+const pages = new Set(["/", "/demo", "/account", "/business", "/workspace", "/participate", "/report", "/proof"])
 const assets = new Map([
   ["/assets/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/assets/account.js", ["account.js", "text/javascript; charset=utf-8"]],
@@ -45,6 +45,7 @@ interface WebOptions {
   account?: (request: Request) => Promise<Response>
   business?: (request: Request) => Promise<Response>
   businessAccess?: ReturnType<typeof createBusinessAccessHandler>
+  demo?: (request: Request) => Promise<Response>
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest()
@@ -87,6 +88,7 @@ export function createWebHandler(options: WebOptions) {
       } })
     }
 
+    if (pathname === "/ui/demo") return options.demo?.(request) ?? json(404, { error: "not_found" })
     if (pathname === "/ui/account/business-access") {
       return options.businessAccess?.applicant(request) ?? json(404, { error: "not_found" })
     }

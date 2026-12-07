@@ -841,6 +841,34 @@ if (currentPage === "/workspace") setupWorkspace()
 if (currentPage === "/business") setupWorkspace(true)
 if (currentPage === "/participate") setupParticipant()
 if (currentPage === "/report") setupBuyer()
+if (currentPage === "/demo") {
+  const run = byId("run-demo")
+  run.addEventListener("click", async () => {
+    loading(run, true)
+    notice("demo-status", "Checking production and public evidence…")
+    let checks = []
+    try {
+      const response = await api("/ui/demo", { signal: AbortSignal.timeout(12_000) })
+      if (!Array.isArray(response.checks)) throw Error("Invalid public check response")
+      checks = response.checks
+      notice("demo-status", "Checks complete. Results may be reused for up to one minute.")
+    } catch {
+      notice("demo-status", "The public checks are unavailable. Try again shortly.", "error")
+    } finally {
+      for (const row of document.querySelectorAll("[data-check]")) {
+        const check = checks.find((item) => item.id === row.dataset.check)
+        const status = row.querySelector(".state")
+        status.textContent = check?.status ?? "Unavailable"
+        status.dataset.result = status.textContent
+        const stamp = row.querySelector("time")
+        const time = new Date(check?.checkedAt ?? Date.now())
+        stamp.dateTime = time.toISOString()
+        stamp.textContent = time.toLocaleTimeString()
+      }
+      loading(run, false)
+    }
+  })
+}
 if (currentPage === "/participate" && invitation && uuid.test(invitation)) {
   byId("header-open-app").href = "/account?campaign=" + encodeURIComponent(invitation)
   byId("mobile-open-app").href = byId("header-open-app").href
