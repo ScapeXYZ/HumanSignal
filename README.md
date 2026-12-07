@@ -1,117 +1,138 @@
-# HumanSignal
+﻿# HumanSignal
 
-HumanSignal runs research campaigns with Self-verified participation, campaign-level human uniqueness and paid reports. The H1 `/research` endpoint remains a Celo integration probe. It sells a finalized network snapshot to exercise identity verification, x402 settlement and onchain receipt confirmation.
+**Real people. Real insights. Verifiable participation.**
 
-## Local checks
+Small businesses struggle to tell whether ten pieces of feedback came from ten customers or one person. HumanSignal helps a business ask a question, collect one response per verified person, and produce a report that buyers can trace back to the accepted responses.
 
-Use Node 24 or newer. This app uses Node's built-in SQLite module.
+## Live application and how to test
+
+[Home](https://humansignal.isholadigital.tech/) · [Workspace](https://humansignal.isholadigital.tech/workspace) · [Participate](https://humansignal.isholadigital.tech/participate) · [Reports](https://humansignal.isholadigital.tech/report) · [Public proof](https://humansignal.isholadigital.tech/proof)
+
+**Start here for free.** Open the public pages in a private window. Workspace requires an operator sign-in. Participate and Reports take campaign IDs, which an operator shares after opening or closing a campaign. Public proof is available without an account.
+
+**Run the unpaid production check.** Install Git and Node.js 24+ with npm. The first request needs no wallet or account and should return HTTP `401` with no `payment-required` header (PowerShell):
+
+```powershell
+curl.exe -i -X POST -H 'Content-Type: application/json' --data '{}' https://humansignal.isholadigital.tech/research
+```
+
+To test the signed request, use your own existing, fresh **Self Agent ID on Celo mainnet (chain ID 42220)** and a secp256k1 agent key that you control. If you need to onboard, use a linked agent, a supported identity document and the Self mobile app. Complete the proof in Self and export the agent key to a restricted file outside this repository. [Pinned onboarding commands](SOURCES.md#self-agent-id-onboarding) · [Supported documents](https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/)
+
+```powershell
+git clone https://github.com/ScapeXYZ/HumanSignal..git humansignal
+cd humansignal
+npm.cmd ci
+$env:RESEARCH_URL = 'https://humansignal.isholadigital.tech/research'
+$env:SELLER_PAY_TO = '0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815'
+$env:LOOPS_PAY_TO = $env:SELLER_PAY_TO
+$env:BUYER_KEY_FILE = Read-Host 'Path to your protected Self agent key file'
+$env:E1_BUYER_ADDRESS = Read-Host 'Your public Self agent wallet address'
+$env:E1_SELF_AGENT_ID = Read-Host 'Your numeric Self Agent ID'
+$env:E1_EVIDENCE_RPC_URL = 'https://forno.celo.org'
+$requestId = [guid]::NewGuid().ToString()
+node --import tsx scripts/e1-proof.ts $requestId probe
+```
+
+The proof verifies your registry status and prints `401 unsigned; no payment quote` followed by `402 Self verified`. It checks that the quote is bound to the public HTTPS resource, Celo mainnet, **0.01 USDC** and the configured PayTo. The command above needs no USDC balance and creates no payment authorization. `LOOPS_PAY_TO` here supplies the expected address for quote verification. Final Loops enrollment is unconfirmed.
+
+For an explicitly approved paid report test, use at least **0.01 Celo mainnet USDC** in the buyer's Self agent wallet. Confirm the token address and chain before funding. Testnet faucet balances cannot fund a mainnet payment. The Celo facilitator submits the settlement and pays its gas. [Celo x402 token and funding guide](https://docs.celo.org/build/agents/x402)
+
+## Product screenshots
+
+Captured from the live production app in a fresh browser session. The workspace screenshot shows the public sign-in screen. Participate and Reports show their campaign lookup screens.
+
+| | |
+| --- | --- |
+| [![HumanSignal landing page](docs/screenshots/landing.webp)](docs/screenshots/landing.webp) **Home.** Product overview and entry points. | [![Operator workspace sign-in](docs/screenshots/workspace.webp)](docs/screenshots/workspace.webp) **Workspace.** Operator sign-in before any campaign data is displayed. |
+| [![Participant interface](docs/screenshots/participate.webp)](docs/screenshots/participate.webp) **Participate.** Campaign lookup and instructions for signing locally. | [![Report interface](docs/screenshots/report.webp)](docs/screenshots/report.webp) **Reports.** Closed-campaign lookup and local report verification. |
+
+[![Public proof page](docs/screenshots/proof.webp)](docs/screenshots/proof.webp)
+
+**Proof.** Public receipts and verification links, available without signing in.
+
+## Core workflow
+
+1. **Create.** An operator opens [Workspace](https://humansignal.isholadigital.tech/workspace), signs in with their own credentials and creates a draft with an objective, questions, target, reward and budget.
+2. **Open and collect.** Opening checks and reserves finalized USDC reward funding. The operator shares the campaign UUID. Participants open [Participate](https://humansignal.isholadigital.tech/participate), enter their answers and download the JSON.
+3. **Verify once per human.** Each participant runs the displayed command locally. The seller verifies the signed request before accepting a response and uses a campaign-scoped human identifier to reject a second response from the same person.
+4. **Close and report.** Closing freezes the accepted responses. The report groups answers by exact text and includes counts, response references and limitations.
+5. **Purchase.** An eligible buyer loads the closed campaign. After approval to spend, the buyer uses their own Self agent and Celo mainnet USDC to purchase the report for 0.01 USDC.
+6. **Check evidence.** The seller checks the onchain payment before releasing the report. The buyer can open their saved JSON in Reports and verify the receipt reference.
+
+```powershell
+# Participant. Set BUYER_KEY_FILE and RESEARCH_URL as above using your own key.
+npm.cmd run participate -- $campaignId $responseId $answersFile
+
+# Buyer. Set BUYER_KEY_FILE, RESEARCH_URL and SELLER_PAY_TO as above.
+# Run only after approving the 0.01 USDC payment.
+npm.cmd run buyer -- $purchaseId $campaignId
+```
+
+Use the UUIDs displayed or generated for each operation. Retain the original response UUID and answer file for a response retry. Retain the original purchase UUID when reconciling an uncertain settlement. The participant succeeds on HTTP `200` with an accepted response UUID. A paid buyer receives HTTP `200` with a report and a payment receipt. This campaign workflow is implemented and covered by deterministic tests. A full customer campaign has yet to run on mainnet.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    O["Business owner or research operator"] --> C["HumanSignal campaign: draft, funded open, close"]
+    P["Self-verified participant"] --> S["Self Agent ID signature and Celo registry verification"]
+    C --> U["SQLite: one accepted response per campaign and human"]
+    S --> U
+    U --> R["Accepted research responses"]
+    R --> D["Closed campaign: deterministic report"]
+    B["Eligible report buyer"] --> S
+    S --> X["x402 quote and buyer-bound authorization"]
+    D --> X
+    X --> F["Celo facilitator: USDC settlement on mainnet"]
+    F --> V["Independent receipt check and report delivery"]
+    E["Verified project evidence: ERC-8004 ID 10301 and ERC-8021 tag"] -.-> C
+```
+
+The diagram shows the implemented campaign flow. The Self/x402 path and project registration have verified mainnet **integration probe** evidence. The live customer campaign, reward payouts and report anchoring remain pending. [Technical architecture](ARCHITECTURE.md)
+
+## Sponsor integrations
+
+| Integration | What HumanSignal verifies |
+| --- | --- |
+| Self Agent ID | Signature, freshness, registry proof, Self provider and replay protection precede access. Unsigned and invalid signatures received `401` in production. Both deployed routes set `.sybilLimit(0)` to allow multiple agent identities per human. Campaign submissions independently resolve the registry nullifier and enforce per-campaign uniqueness. [Request gate](src/service.ts#L56) · [Deployed verifier settings](src/seller.ts#L47) · [Nullifier check](src/campaign-http.ts#L90) · [Uniqueness tests](test/campaign.test.ts#L254) |
+| Celo x402 | Valid Self requests can receive an exact USDC quote on Celo mainnet. Payment authorization must match the authenticated payer and purchase. The seller confirms the USDC receipt independently of the facilitator before delivery. [Seller](src/service.ts#L143) · [Receipt checks](src/celo.ts#L12) |
+| ERC-8004 and ERC-8021 | Canonical Celo agent ID `10301` is recorded in the public registration metadata. The registration transaction used HumanSignal's attribution code `celo_7a91fd2c3632`. Celo's x402 facilitator settlement is attributed through the Loops PayTo enrollment process, which remains unconfirmed. [Agent metadata](agent.json) · [Eligibility evidence](ELIGIBILITY.md) |
+
+## Verified onchain and production evidence
+
+| Evidence | Verified result |
+| --- | --- |
+| Production HTTPS, unpaid | Agent `280` received `402` for 0.01 Celo USDC after an unsigned `401`. Quote PayTo was `0x29EB3a22d8F95d70ce0f1dcbE2F7E8c82A59D815`. The run stopped at the quote. [Verification record](ELIGIBILITY.md#unpaid-production-integration-proof) |
+| Earlier team-controlled mainnet payment | The integration probe returned paid `200` and unlocked the snapshot report. Independent receipt checks matched USDC `AuthorizationUsed` and `Transfer` at block `84680741`. [Celo receipt](https://celoscan.io/tx/0xff0ccf44d4dba0e673e7e4b0ff4382c6817eb1f6a80171d605e4d512018bef6e) |
+| ERC-8004 registration | ID `10301`, owner `0x6F028ad68C888845B06f70033d7797a186811F77`, tagged with `celo_7a91fd2c3632`. [Celo receipt](https://celoscan.io/tx/0x8a135319a1f3ffa0f883461f2348ce084fa5a0495d197482debe15c4186113ff) |
+| Same-human limit | Deterministic test with real SDK signing, a simulated registry and disposable SQLite. One response was accepted, the other returned `409 duplicate_human`, and one reward ledger entry accrued. [Test](test/campaign.test.ts#L254) |
+
+## Local installation and testing
+
+After cloning, run the commands below with Node.js 24+ and npm. On macOS or Linux, use `npm` in place of `npm.cmd`. Tests use fixtures and require no wallet keys or payments.
 
 ```powershell
 npm.cmd ci
 npm.cmd run typecheck
+npm.cmd run build
 npm.cmd test
 ```
 
-Tests label their simulated registry, facilitator, research and settlement evidence. They use ephemeral keys and never submit payments. [Verification record](test/RESULTS.md)
+For a local seller, use [.env.example](.env.example) to configure your own credentials. The seller needs a Celo facilitator API key and a seller PayTo. Enable Workspace with separate operator credentials. Keep secrets out of Git. Run `npm.cmd run seller` and open `http://127.0.0.1:3000`. See the [dependency and mainnet references](SOURCES.md) and [operator and recovery notes](ARCHITECTURE.md).
 
-## H2 campaign workflow
+## Current implementation and pilot status
 
-Use the seller's existing `X402_API_KEY`, `SELLER_PAY_TO`, `RESEARCH_URL` and durable `DATABASE_PATH` settings. Set `REWARD_WALLET_ADDRESS` to the public Celo address dedicated to rewards. Generate an operator token in the seller terminal and keep it in the seller secret store for subsequent runs. Without this token, the operator endpoints are disabled.
+- **Live:** public production UI and the unpaid Self/x402 integration probe.
+- **Mainnet integration demonstrated:** earlier team-controlled snapshot payment and tagged ERC-8004 registration.
+- **Implemented and tested:** campaign creation, funding checks, human uniqueness, response collection, report purchases, reward settlement safeguards and report integrity verification.
+- **Pending:** funded live pilot, independent report purchase, live rewards, live report anchoring and final Loops PayTo enrollment. Temi Van is a proposed pilot business. The evidence does not establish independent customer traction. [Submission brief](docs/SUBMISSION.md)
 
-```powershell
-$env:CAMPAIGN_ADMIN_TOKEN = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-npm.cmd run seller
-```
+## Security and privacy
 
-In the operator terminal, load the same token from the secret store into `CAMPAIGN_ADMIN_TOKEN`. The operator creates a draft and opens it. Creation requires an objective, one to twenty distinct questions, a participant target from one to 1,000, and integer USDC amounts in base units. The budget must cover the target times the per-participant reward. This records a budget commitment in SQLite.
+Self and wallet keys stay with their owners. Operator, facilitator and reward credentials stay in protected storage. Browser operator sessions are single-process and memory-only. Production uses one seller process with durable SQLite. Reports can include verbatim answers and response references, so participants should be told who can purchase them and asked to omit identifying details. Public pages expose no report openings or participant credentials.
 
-```powershell
-$base = 'http://127.0.0.1:3000'
-$operator = @{ Authorization = "Bearer $env:CAMPAIGN_ADMIN_TOKEN" }
-$spec = Read-Host 'Path to your campaign JSON file'
-$campaign = Invoke-RestMethod "$base/campaigns" -Method Post -Headers $operator -ContentType 'application/json' -InFile $spec
-$campaignId = $campaign.id
-Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"open"}'
-```
+A paid report is released after matching payment evidence. Uncertain settlements are held for reconciliation. Live reward transfers and report anchors require separate approval. [Architecture and recovery](ARCHITECTURE.md) · [Report integrity protocol](REPORT_INTEGRITY.md)
 
-The campaign JSON uses `objective`, `questions` (an array of strings), `target`, `reward`, and `budget`. For Temi Van's rice quality pilot, use `target` 3, `reward` 100000 and `budget` 300000. Opening checks finalized Celo USDC funding and reserves that budget against the configured wallet in SQLite. Use loopback locally and HTTPS for remote operator and participant traffic.
+## License
 
-Share `GET /campaigns/{campaignId}` with participants so they can read the questions. Each participant sets `RESEARCH_URL` to the seller's probe URL and `BUYER_KEY_FILE` to their own protected Self key file. They save their answers as a JSON array of strings in question order, then submit with the command below. Use the same response UUID and answers if the first request needs a retry. Tell participants that reports include verbatim answer text with response references, and ask them to omit identifying information from answers.
-
-```powershell
-$responseId = [guid]::NewGuid().ToString()
-$answersFile = Read-Host 'Path to your answers JSON file'
-npm.cmd run participate -- $campaignId $responseId $answersFile
-```
-
-Once responses are collected, the operator closes the campaign. Closing freezes the response set, makes accrued rewards eligible for later payout, and makes the report available for purchase. The operator-only rewards endpoint shows response IDs, recipient addresses, amounts, and payout states. Transfers require a separate operator command and owner approval. Funds remain in the reward wallet until paid.
-
-```powershell
-Invoke-RestMethod "$base/campaigns/$campaignId/state" -Method Post -Headers $operator -ContentType 'application/json' -Body '{"state":"closed"}'
-Invoke-RestMethod "$base/campaigns/$campaignId/rewards" -Headers $operator
-```
-
-An approved live report purchase uses the buyer's Self key, the expected seller PayTo, and 0.01 USDC on Celo. The H2 buyer signs a campaign-bound EIP-3009 authorization. Save the purchase UUID and reuse it for follow-up attempts, including a held settlement.
-
-```powershell
-$purchaseId = [guid]::NewGuid().ToString()
-npm.cmd run buyer -- $purchaseId $campaignId
-```
-
-The response contains a deterministic report and the payment receipt after independent chain confirmation. Use [Architecture](ARCHITECTURE.md) for purchase recovery and campaign limitations.
-
-## H4.1 reward payout review
-
-Use one dedicated reward wallet and the same durable SQLite file for the seller and payout operator. The pilot requires at least **0.30 Celo USDC** in that wallet at a finalized block, plus CELO for transfer fees. Keep all other spending from that wallet out of the pilot. The independent report purchase is a separate **0.01 USDC** x402 payment funded by Temi Van.
-
-Set `REWARD_WALLET_ADDRESS` and `DATABASE_PATH` in the payout operator's environment. Only the operator process needs `REWARD_KEY_FILE`, a path to a restricted, securely provisioned secp256k1 key file outside the repository. Keep the key outside the seller's environment and logs. The payout command verifies that the key derives the campaign's funding wallet. A draft created before H4.1 can use funded opening. Already open or closed legacy campaigns remain readable and can close normally, and require reconciliation outside this payout command because they have no funding reservation.
-
-Use the accepted response ID from the operator ledger and a CELO fee cap. These commands show the sequence. Run the broadcast command only with separate owner approval for that payout.
-
-```powershell
-node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts quote $campaignId $responseId $feeCapCELO
-node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts broadcast-approved $campaignId $responseId $feeCapCELO
-node --env-file-if-exists=.env --import tsx scripts/reward-payout.ts reconcile $campaignId $responseId
-```
-
-The command checks the exact tagged transfer and fee ceiling before signing. It reserves the reward and wallet nonce, records the locally computed hash before the single broadcast, and marks a reward paid only after checking the finalized Celo receipt. On uncertainty, use `reconcile` for the original hash. An unresolved reservation blocks further payouts from that wallet. If the process stopped before broadcast, operator investigation and an approved recovery procedure are required to release it. A finalized revert is recorded as `failed` without rearming that reward. The command has no resend or replacement operation. [Celo USDC configuration](https://docs.celo.org/build/agents/x402#supported-payment-tokens-on-celo) · [ERC-20 transfer](https://eips.ethereum.org/EIPS/eip-20#transfer) · [Celo attribution SDK](https://github.com/celo-org/attribution-tags)
-
-## Roadmap
-
-**H4.2 source review.** Versioned canonical report serialization, a salted Keccak-256 commitment in tagged Celo calldata, durable intent and receipt reconciliation, and independent verification are implemented. Live anchoring requires separate approval. [Protocol and operator procedure](REPORT_INTEGRITY.md)
-
-**H5 browser interface.** Open the seller origin (for local use, `http://127.0.0.1:3000`). The browser uses the existing campaign API. It serves the landing page, operator workspace, participant guide, report viewer, and public evidence. Use `npm.cmd run build` to compile the seller and copy the web assets to `dist`. Run the built server with `node --env-file-if-exists=.env dist/src/seller.js`.
-
-- **Operator.** Configure a separate 32-byte random hex `WEB_OPERATOR_PASSWORD` in the seller environment alongside `CAMPAIGN_ADMIN_TOKEN`. Use only loopback HTTP or the configured HTTPS origin. Enter the web password on the workspace page. The browser receives an expiring HttpOnly session cookie. The campaign bearer token stays on the server. A new sign-in replaces the prior browser session. Campaign creation, opening and closing use the existing authorized routes and funding checks.
-- **Production session.** Run one seller instance with one Node process and its durable SQLite database. The web session and sign-in attempt budget live only in that process. A restart invalidates the active session and clears the attempt budget. Each process accepts up to five sign-in attempts in a rolling minute across all clients. Once exhausted, further attempts receive the same generic failure as a wrong password. Existing signed-in operators can continue using their session. Use HTTPS in production and omit request bodies and credential headers from proxy logs.
-- **Participant.** Open the campaign invitation, enter answers and download the answers JSON. Use Self Agent ID onboarding, including the Self mobile app for the passport check, and configure `BUYER_KEY_FILE` locally. Run the displayed submission command from this repository. The local client signs and submits. The browser never collects passport data or signing keys.
-- **Buyer.** Load a closed campaign, review the 0.01 USDC price, and prepare the local purchase command. Use a verified Self agent, your protected buyer configuration, and the confirmed seller PayTo. The command spends funds when approved and run. Reuse its purchase ID for reconciliation. Open the buyer's saved JSON on the Reports page. The browser keeps the report text local and sends only the receipt reference to the seller. The seller checks the completed campaign purchase and its USDC receipt independently. H4.2 verifies report contents separately.
-- **Report integrity.** The Reports page links to the existing H4.2 local verifier. Give that verifier the extracted report object, the private opening file, and the expected campaign, publisher, and transaction from trusted evidence. The browser page accepts no salts or opening files.
-
-## Mainnet preparation
-
-See [E1 eligibility](ELIGIBILITY.md) for the current read-only ERC-8004 preflight, independent payment evidence command and approval gates.
-
-1. Enroll the new HumanSignal project in the Verified Agent Payments track and use its issued ERC-8021 attribution code. Confirm the required ERC-8004 registry with the organizer. Register the x402 seller's exact PayTo address under the HumanSignal entry before collecting payment. The official facilitator submits x402 settlements, and the event FAQ uses PayTo for attribution. [Event rules and FAQ](https://www.loops.house/agents-open-for-business) · [Attribution SDK](https://github.com/celo-org/attribution-tags)
-2. Prepare a canonical ERC-8004 registration JSON with the research agent's name, description and service URL, and set `x402Support` to true. After authorization, publish that metadata at a stable URL, then call `register(agentURI)` on Celo mainnet Identity Registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` from the project's designated agent wallet. Use `toDataSuffix(issuedCode)` from `@celo/attribution-tags` and Viem's `concat([encodedRegisterCalldata, suffix])` as the transaction data. Read the ID from the mined `Registered` event, check the tag with `verifyTx({ client, hash })`, and add the chain, registry and ID to the registration metadata. [Canonical registration guide](https://docs.celo.org/build/agents/8004) · [Celo attribution guide](https://docs.celo.org/build/agents/attribution-tags)
-3. After authorization, register a fresh linked Self buyer using the pinned `self-agent` steps in SOURCES.md. The approval flow includes scanning a supported document in the Self app. Export the secp256k1 key to a restricted file outside the repository. The same key signs requests and authorizes USDC. Ensure the Self proof is current and the buyer meets the SDK's default one-agent policy. Confirm with the organizer how the Self registration's sponsored transaction is attributed before relying on it for judging. [Exact commands](SOURCES.md#self-agent-id) · [Self CLI](https://docs.self.xyz/docs/agent-id/cli/)
-4. Prepare a mainnet facilitator API key via the Celo x402 dashboard and ensure the seller has settlement credits. Copy `.env.example` to `.env` locally and populate the seller and buyer values on their respective machines. Keep the buyer key file separate and out of the seller environment. Fund the buyer with mainnet USDC only after authorization. [Facilitator setup](https://docs.celo.org/build/agents/x402#getting-an-api-key)
-
-## Approved mainnet proof
-
-Run this procedure only once mainnet execution is approved and the setup above is complete. The seller uses the hosted mainnet facilitator. In PowerShell, start `npm.cmd run seller` and verify the unpaid denial with:
-
-```powershell
-curl.exe -i http://127.0.0.1:3000/research -H "Content-Type: application/json" --data "{}"
-```
-
-Expect `401` with no payment challenge. To send the first signed request and handle the ensuing `402` and paid retry:
-
-```powershell
-$purchaseId = [guid]::NewGuid().ToString()
-npm.cmd run buyer -- $purchaseId
-```
-
-Keep the purchase ID and reuse it for retries. A successful response includes the report and decoded payment receipt. Record the request ID, proof and settlement transaction hashes and block evidence. Independently check the USDC transfer's payer, amount and registered PayTo in CeloScan. Never record private keys, Self session tokens or payment authorization headers in public evidence.
-
-The seller listens on loopback by default. Keep the SQLite file on a durable local volume. Mainnet deployment and live settlement await approval. See [Architecture](ARCHITECTURE.md) for held purchases.
+A separate software license has not been published in this repository.

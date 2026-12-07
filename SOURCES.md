@@ -1,43 +1,32 @@
-# HumanSignal H0 integration reference
+﻿# HumanSignal integration references
 
-Checked December 6, 2026. The live npm registry returned Self Agent SDK 0.3.1 and the live Celo facilitator advertised x402 v2 exact on mainnet. The combined flow is a source-level assessment pending an end-to-end run.
+The [production app](https://humansignal.isholadigital.tech/) uses Node.js 24+ and built-in SQLite. The dependency lockfile pins Self Agent SDK `0.3.1` and x402 core, EVM and fetch packages `2.33.0`. [Manifest](package.json) · [Lockfile](package-lock.json)
 
-## Self Agent ID
+## Self Agent ID onboarding
 
-- Pin `@selfxyz/agent-sdk@0.3.1` (Node >=18). Use Node >=20.12 for the combined Celo example. The npm release points to commit `f7005953c0acfdc3cbc40f5e54a274a58c7e8711`. [npm metadata](https://registry.npmjs.org/@selfxyz%2fagent-sdk/latest) · [Release source](https://github.com/selfxyz/self-agent-id/tree/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk)
-- Use Self network `mainnet`, Celo chain ID `42220`, RPC `https://forno.celo.org`, and Self registry `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. [Release constants](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/constants.ts)
-- For a new linked secp256k1 agent, use a real supported identity document and the Self app. Keep the session and key files outside the repository in restricted storage. Commands below are for the approved proof phase. [CLI guide](https://docs.self.xyz/docs/agent-id/cli/) · [Release CLI](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/cli.ts)
+Use a fresh, linked secp256k1 agent on Celo mainnet `42220`. If you have a verified agent you control, use its protected key and public Agent ID. Otherwise you need a supported identity document, the Self mobile app, and a human wallet address for linked mode. The CLI generates the agent key locally. Complete the QR proof in the Self app and wait for the mainnet registry to show the registration. [Self CLI source for 0.3.1](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/cli.ts) · [Self onboarding](https://docs.self.xyz/docs/agent-id/cli/) · [Supported documents](https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/)
 
-```text
-npx -p @selfxyz/agent-sdk@0.3.1 self-agent register init --mode linked --human-address HUMAN_WALLET --network mainnet --out PRIVATE_DIR/session.json
-npx -p @selfxyz/agent-sdk@0.3.1 self-agent register open --session PRIVATE_DIR/session.json
-npx -p @selfxyz/agent-sdk@0.3.1 self-agent register wait --session PRIVATE_DIR/session.json
-npx -p @selfxyz/agent-sdk@0.3.1 self-agent register status --session PRIVATE_DIR/session.json
-npx -p @selfxyz/agent-sdk@0.3.1 self-agent register export --session PRIVATE_DIR/session.json --unsafe --out-key PRIVATE_DIR/agent.key
+In PowerShell, use an owner-restricted directory outside the repository. Run the following only for an authorized new registration. Capture the public Agent ID and agent address from status. The export option writes a sensitive file. Keep it private and omit this step from recordings.
+
+```powershell
+$privateDir = Read-Host 'Path to your existing restricted directory outside the repo'
+$humanWallet = Read-Host 'Your public human wallet address'
+$session = Join-Path $privateDir 'session.json'
+$agentKey = Join-Path $privateDir 'agent.key'
+npx.cmd -p @selfxyz/agent-sdk@0.3.1 self-agent register init --mode linked --human-address $humanWallet --network mainnet --out $session
+npx.cmd -p @selfxyz/agent-sdk@0.3.1 self-agent register open --session $session
+npx.cmd -p @selfxyz/agent-sdk@0.3.1 self-agent register wait --session $session
+npx.cmd -p @selfxyz/agent-sdk@0.3.1 self-agent register status --session $session
+npx.cmd -p @selfxyz/agent-sdk@0.3.1 self-agent register export --session $session --unsafe --out-key $agentKey
+$env:BUYER_KEY_FILE = $agentKey
 ```
 
-- Buyer uses `new SelfAgent({ privateKey, network: "mainnet" })` and `signRequest(method, url, body?)` or `fetch(url, options)`. ECDSA headers are `x-self-agent-address`, `x-self-agent-signature` and `x-self-agent-timestamp` (Unix milliseconds). Sign the actual method, path including query and unchanged request body. [Agent source](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/SelfAgent.ts)
-- Seller uses `SelfAgentVerifier.create().network("mainnet").build()`. In Express, capture the raw body before `verifier.auth()` and read the authenticated `req.agent.address`, `agentId`, and `nullifier`. In Hono, call `verifier.verify({ signature, timestamp, method, url, body })`, check `valid`, and use the recovered address. The registry read is `getHumanNullifier(agentId)`, and buyer-side `(await agent.getInfo()).nullifier` also exists. Use the verified `bigint` nullifier for per-research deduplication of Self Agent ID contributors, including across several agents registered by one human. This establishes uniqueness within this registry's proof scope. The verifier defaults to one agent per human and replay protection on. `.sybilLimit(0)` removes the agent-count gate if application policy uses nullifier deduplication instead. [Verifier source](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/SelfAgentVerifier.ts) · [Service guide](https://docs.self.xyz/docs/agent-id/guides/service-operator/)
+Self requests sign the actual method, path and unchanged body. The deployed probe and campaign verifiers both override the SDK's default agent-count cap with `.sybilLimit(0)`. Freshness, Self-provider and replay checks still apply. Campaign submissions resolve the registry nullifier separately because the pinned verifier does not fetch it with the cap disabled. [Pinned SDK verifier](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/SelfAgentVerifier.ts) · [HumanSignal configuration](src/seller.ts#L47)
 
-## Celo x402
+## Celo, x402 and project identity
 
-- Use the example's exact pins `@x402/core@2.27.0`, `@x402/evm@2.27.0`, `@x402/fetch@2.27.0`, and `@x402/hono@2.27.0`. Use the example lockfile. [Pinned manifest](https://github.com/celo-org/x402-celo-example/blob/1b22f1db53609fe4dfcb4b379f1a0b6871400307/package.json)
-- Set `X402_NETWORK=mainnet`. Use protocol v2, CAIP-2 `eip155:42220`, scheme `exact`, and USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` (6 decimals). For $0.01, set `price.amount` to `"10000"` with that `price.asset` and `price.extra` of `{ name: "USDC", version: "2" }`. The token uses EIP-3009. The live facilitator also advertises legacy v1 under `celo`. The example's A2A transport requires v2. [Celo guide](https://docs.celo.org/build/agents/x402) · [Live supported schemes](https://api.x402.celo.org/supported) · [Network settings](https://docs.celo.org/learn/network/overview)
-- Seller configures `SELLER_PAY_TO` and a server-only `X402_API_KEY` from `https://x402.celo.org`. `HTTPFacilitatorClient` points to `https://api.x402.celo.org` and supplies `X-API-Key` to `/settle`. `/supported` and `/verify` are open. The seller registers server-side `ExactEvmScheme` on `x402ResourceServer` and applies `paymentMiddleware(routes, server)`. [Seller](https://github.com/celo-org/x402-celo-example/blob/1b22f1db53609fe4dfcb4b379f1a0b6871400307/src/seller.ts) · [Facilitator adapter](https://github.com/celo-org/x402-celo-example/blob/1b22f1db53609fe4dfcb4b379f1a0b6871400307/src/facilitator.ts)
-- Buyer uses `privateKeyToAccount`, `x402Client.register` with client-side `ExactEvmScheme`, and `wrapFetchWithPayment`. The first verified unpaid call receives `PAYMENT-REQUIRED`, the retry sends `PAYMENT-SIGNATURE`, and a settled response carries `PAYMENT-RESPONSE` with the transaction hash. The facilitator submits the USDC transfer and pays gas. [Buyer](https://github.com/celo-org/x402-celo-example/blob/1b22f1db53609fe4dfcb4b379f1a0b6871400307/src/buyer.ts) · [A2A buyer and merchant](https://github.com/celo-org/x402-celo-example/tree/1b22f1db53609fe4dfcb4b379f1a0b6871400307/src/a2a)
+- **Network:** Celo mainnet `42220` (`eip155:42220`). HumanSignal uses v2 exact and Celo USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, six decimals. The 0.01 USDC quote is 10,000 base units. Keep testnet and mainnet balances separate. [Celo x402 documentation](https://docs.celo.org/build/agents/x402) · [Application terms](src/service.ts#L9)
+- **Facilitator:** the seller uses `https://api.x402.celo.org` and supplies its server-only API key for settlement. It verifies Self before emitting a quote or accepting payment, and verifies chain receipt logs independently. [Seller configuration](src/seller.ts#L28) · [Celo facilitator](https://x402.celo.org/) · [Supported schemes](https://api.x402.celo.org/supported)
+- **Registries:** the Self mainnet registry is `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. The canonical ERC-8004 registry is `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`. HumanSignal's registered ERC-8004 identity is `10301`, with tag `celo_7a91fd2c3632` on its registration transaction. The facilitator submits x402 transactions, while Loops uses the seller's PayTo for attribution. Final PayTo enrollment remains pending. [Self release constants](https://github.com/selfxyz/self-agent-id/blob/f7005953c0acfdc3cbc40f5e54a274a58c7e8711/typescript-sdk/src/constants.ts) · [ERC-8004 metadata](agent.json) · [Attribution SDK](https://github.com/celo-org/attribution-tags) · [Loops rules](https://www.loops.house/agents-open-for-business)
 
-## Identity before payment
-
-The SDKs can be composed at the application boundary. Run Self verification before x402 on both attempts and reject failed identity checks before issuing a quote or settling. Wrap a Self-signing fetch adapter with `wrapFetchWithPayment` so both underlying calls get individually signed. Forward the retry's payment header and ensure the Self timestamp differs from the first call so replay protection stays enabled. Use the same secp256k1 key for Self and USDC in the proof, and enforce that the verified payment payer matches the recovered Self signer before settlement. This requires application wiring and a wallet-binding policy. Both SDKs handle their protocol formats and signatures. The stock Celo examples omit the Self gate.
-
-After approval, enroll HumanSignal, obtain its attribution tag and register its seller PayTo. Confirm which ERC-8004 registry the judges index before sending registration transactions. Self's proof registry differs from Celo's documented canonical Identity Registry at `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`. The event FAQ directs x402 sellers to register PayTo because facilitator settlements do not carry app tags. Use a new HumanSignal identity. [Event rules and FAQ](https://www.loops.house/agents-open-for-business) · [Celo ERC-8004](https://docs.celo.org/build/agents/8004) · [Attribution](https://github.com/celo-org/attribution-tags)
-
-Shortest proof after approval: register and verify one fresh Self buyer, then use the pinned example with the Self gate. Run `npm run check` for the keyless preflight, `npm run seller` for the endpoint, and `npm run buyer` with the buyer's protected `BUYER_PRIVATE_KEY` and a small mainnet USDC balance. Check that an unsigned request receives a denial, a fresh signed unpaid request receives the $0.01 challenge, and a newly Self-signed payment retry returns HTTP 200 and a receipt. Confirm the USDC transfer to registered PayTo on CeloScan. The event closes December 7 at 09:00 GMT (10:00 WAT). [Example run commands](https://github.com/celo-org/x402-celo-example#mainnet) · [Event timeline](https://www.loops.house/agents-open-for-business)
-
-## H1 implementation notes
-
-HumanSignal uses the pinned Celo core, EVM and fetch packages. The Hono sample remains the source reference. The app uses Node HTTP plus official core methods buildPaymentRequirements, createPaymentRequiredResponse, findMatchingRequirements, verifyPayment and settlePayment, and the official x402 HTTP header codecs. This lets it bind the verified payer and persist the purchase before settlement. Node 24 or newer is required for the app's built-in SQLite storage. H1 uses the default one-agent-per-human verifier policy. The auth gate does not take contributor submissions in this phase.
-
-The new mainnet runbook is in README.md. H1 has no live registration, facilitator settlement or deployment result. See test/RESULTS.md for the labeled offline verification.
-
-Circle's EIP-3009 implementation emits AuthorizationUsed immediately before the matching token Transfer. HumanSignal checks adjacency as well as the nonce, payer, PayTo and amount so unrelated transfers in a shared receipt cannot satisfy confirmation. [Circle EIP-3009 implementation](https://github.com/circlefin/stablecoin-evm/blob/master/contracts/v2/EIP3009.sol)
+See [How to test](README.md#live-application-and-how-to-test) for the non-spending production proof and [Eligibility](ELIGIBILITY.md) for the earlier team-controlled settlement and public receipts.

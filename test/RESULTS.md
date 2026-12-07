@@ -1,5 +1,13 @@
 # HumanSignal verification record
 
+## Production HTTPS and unpaid Self check
+
+The five deployed pages loaded in a fresh Chromium profile without cookies. Header navigation worked, the participant setup disclosure opened, and the proof page was accessible without authentication. The browser blocked a Cloudflare analytics script under the site's content security policy, and the favicon request returned `404`. Neither affected the checked page workflows. [Production screenshots](../README.md#product-screenshots)
+
+The production probe denied an unsigned request with `401` and no quote, returned `402` for verified Self Agent ID `280`, and rejected a deliberately invalid signature with `401 self_authentication_failed`. The proof stopped before payment authorization. [Production evidence](../ELIGIBILITY.md#unpaid-production-integration-proof)
+
+The focused campaign tests passed for invalid identity rejection and concurrent responses from two agents mapped to one human. The tests used real SDK signing, a simulated Self registry and disposable SQLite. [Test source](campaign.test.ts#L240)
+
 ## E1 live mainnet integration probe
 
 The team-controlled Celo snapshot probe returned unsigned `401` without a payment challenge, Self-verified `402`, and paid `200` with the report. The buyer was Self Agent ID `280`. HumanSignal's canonical ERC-8004 ID is `10301`. The purchase UUID was `e5f0978c-d2cf-482a-a1de-5631aab71e34`.
